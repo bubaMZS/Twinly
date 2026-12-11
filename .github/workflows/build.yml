@@ -27,6 +27,7 @@ jobs:
           $new = if ($LASTEXITCODE) { 'true' } else { 'false' }
           "NEW_RELEASE=$new" | Out-File $env:GITHUB_ENV -Append
           Write-Host "version $v, new release: $new"
+          exit 0
           (Get-Content src/Api.cs -Raw).Replace('__GITHUB_REPOSITORY__', $env:GITHUB_REPOSITORY) | Set-Content src/Api.cs -Encoding utf8
 
       - name: Build Twinly.exe
