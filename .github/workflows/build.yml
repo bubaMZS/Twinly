@@ -39,6 +39,9 @@ jobs:
           curl.exe -sfL --retry 3 --max-time 300 -o C:\uxw.exe $url
           if ($LASTEXITCODE) { throw "download failed ($LASTEXITCODE)" }
           Log "downloaded $((Get-Item C:\uxw.exe).Length) bytes"
+          # the UxPlay installer stops to ask about Bonjour if it's missing: install Bonjour first so it doesn't ask
+          choco install bonjour -y --no-progress | Select-Object -Last 3 | ForEach-Object { Log $_ }
+          Log "bonjour service: $((Get-Service 'Bonjour Service' -ErrorAction SilentlyContinue).Status)"
           # fully detached start (no inherited handles): the installer ends by launching a tray app that never exits
           $r = Invoke-CimMethod Win32_Process -MethodName Create -Arguments @{ CommandLine = 'C:\uxw.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /NOICONS /SP- /DIR=C:\uxw /LOG=C:\uxw-setup.log' }
           Log "setup started: rc=$($r.ReturnValue) pid=$($r.ProcessId)"
