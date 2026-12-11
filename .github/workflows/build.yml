@@ -96,8 +96,14 @@ jobs:
       - name: Get FFmpeg (screen recording)
         timeout-minutes: 15
         shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          curl.exe -sfL --retry 3 --max-time 600 -o ffmpeg.zip https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-n7.1-latest-win64-gpl-7.1.zip
+          $rel = Invoke-RestMethod https://api.github.com/repos/BtbN/FFmpeg-Builds/releases/tags/latest -Headers @{ Authorization = "Bearer $env:GH_TOKEN" }
+          $asset = $rel.assets | Where-Object { $_.name -match '^ffmpeg-n[0-9.]+-latest-win64-gpl-[0-9.]+\.zip$' } | Sort-Object name -Descending | Select-Object -First 1
+          if (-not $asset) { $asset = $rel.assets | Where-Object { $_.name -eq 'ffmpeg-master-latest-win64-gpl.zip' } }
+          "Using $($asset.name)"
+          curl.exe -sfL --retry 3 --max-time 600 -o ffmpeg.zip $asset.browser_download_url
           if ($LASTEXITCODE) { throw "ffmpeg download failed" }
           Expand-Archive ffmpeg.zip C:\ffx
           $exe = Get-ChildItem C:\ffx -Recurse -Filter ffmpeg.exe | Select-Object -First 1
