@@ -35,10 +35,11 @@ jobs:
         run: |
           $url = 'https://github.com/leapbtw/uxplay-windows/releases/download/1.72.1-3/uxplay-windows-installer-v1.72.1-3.exe'
           Invoke-WebRequest $url -OutFile uxw.exe
-          # extract the Inno installer instead of running it (running it starts its tray app and never returns)
-          choco install innoextract -y --no-progress | Out-Null
-          innoextract -s -d C:\uxw .\uxw.exe
-          if ($LASTEXITCODE) { throw 'innoextract failed' }
+          # run the installer, waiting only for the setup process itself (it starts a tray app that never exits)
+          $p = Start-Process .\uxw.exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/NOICONS','/DIR=C:\uxw' -PassThru
+          if (-not $p.WaitForExit(600000)) { throw 'installer timed out' }
+          Start-Sleep 5
+          Get-Process | Where-Object { $_.Path -like 'C:\uxw\*' } | Stop-Process -Force -ErrorAction SilentlyContinue
           $exe = Get-ChildItem C:\uxw -Recurse -Filter uxplay.exe | Select-Object -First 1
           if (-not $exe) { Get-ChildItem C:\uxw -Recurse | Select-Object -First 80 FullName; throw 'uxplay.exe not found' }
           Write-Host "uxplay.exe: $($exe.FullName)"
@@ -48,7 +49,7 @@ jobs:
           if (-not $internal) { $internal = $exe.Directory }
           New-Item -ItemType Directory dist/engine | Out-Null
           Copy-Item $internal.FullName dist/engine/ -Recurse
-          & (Get-ChildItem dist/engine -Recurse -Filter uxplay.exe | Select-Object -First 1).FullName -h 2>&1 | Select-Object -First 15
+          Get-ChildItem dist/engine -Recurse -Filter *.exe | ForEach-Object FullName
 
       - name: Get the WebView2 bootstrapper
         shell: pwsh
