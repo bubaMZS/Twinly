@@ -20,6 +20,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # releases listed here were published by mistake: remove them and their tags
+          if (Test-Path .github/retired-releases.txt) {
+            Get-Content .github/retired-releases.txt | Where-Object { $_.Trim() } | ForEach-Object {
+              gh release delete $_.Trim() -R $env:GITHUB_REPOSITORY --cleanup-tag -y 2>&1 | Out-Null
+            }
+          }
           # the version lives in the VERSION file: raising it and pushing to main publishes a new release
           if ($env:GITHUB_REF_TYPE -eq 'tag') { $v = $env:GITHUB_REF_NAME.TrimStart('v') } else { $v = (Get-Content VERSION -Raw).Trim() }
           "VERSION=$v" | Out-File $env:GITHUB_ENV -Append
