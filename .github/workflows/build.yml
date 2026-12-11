@@ -37,8 +37,14 @@ jobs:
           Invoke-WebRequest $url -OutFile uxw.exe
           # run the installer, waiting only for the setup process itself (it starts a tray app that never exits)
           $p = Start-Process .\uxw.exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/NOICONS','/DIR=C:\uxw' -PassThru
-          if (-not $p.WaitForExit(600000)) { throw 'installer timed out' }
-          Start-Sleep 5
+          # its last steps (extra runtimes, tray app) can hang on a runner: stop once uxplay.exe is in place and stable
+          for ($i = 0; $i -lt 60 -and -not $p.HasExited; $i++) {
+            Start-Sleep 5
+            if ($i -ge 6 -and (Get-ChildItem C:\uxw -Recurse -Filter uxplay.exe -ErrorAction SilentlyContinue)) { Start-Sleep 20; break }
+          }
+          Get-CimInstance Win32_Process | Select-Object ProcessId, ParentProcessId, Name, CommandLine | Format-Table -AutoSize | Out-String -Width 300 | Write-Host
+          Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+          Get-Process | Where-Object { $_.Name -like '*uxplay*' -or $_.Name -like 'is-*' -or $_.Name -like 'uxw*' } | Stop-Process -Force -ErrorAction SilentlyContinue
           Get-Process | Where-Object { $_.Path -like 'C:\uxw\*' } | Stop-Process -Force -ErrorAction SilentlyContinue
           $exe = Get-ChildItem C:\uxw -Recurse -Filter uxplay.exe | Select-Object -First 1
           if (-not $exe) { Get-ChildItem C:\uxw -Recurse | Select-Object -First 80 FullName; throw 'uxplay.exe not found' }
