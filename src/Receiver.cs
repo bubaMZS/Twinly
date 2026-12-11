@@ -1,0 +1,195 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Text.RegularExpressions;
+
+namespace Riflesso
+{
+    /// <summary>Runs and watches uxplay.exe (the AirPlay engine shipped with Riflesso).</summary>
+    class Receiver
+    {
+        public string Exe { get; private set; }
+        public string Version { get; private set; } = "";
+        public bool SupportsPin { get; private set; }
+        public bool SupportsMp4 { get; private set; }
+
+        public string Power { get; private set; } = "off"; // off | starting | listening | live
+        public string Error { get; private set; } = "";
+        public event Action<string, string> PowerChanged; // (old, new)
+
+        Process proc;
+        DateTime startedAt;
+        string runKey = "";
+        bool recRun;
+        int liveHits, idleHits;
+        readonly LinkedList<string> log = new LinkedList<string>();
+        readonly object logLock = new object();
+
+        public static readonly string VideoDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyVideos), "Riflesso");
+
+        public Receiver() { Locate(); }
+
+        public void Locate()
+        {
+            Exe = FindUxPlay();
+            Version = ""; SupportsPin = false; SupportsMp4 = false;
+            if (Exe == null) return;
+            try
+            {
+                var psi = new ProcessStartInfo(Exe, "-h")
+                {
+                    UseShellExecute = false, CreateNoWindow = true,
+                    RedirectStandardOutput = true, RedirectStandardError = true,
+                    WorkingDirectory = Path.GetDirectoryName(Exe)
+                };
+                using (var p = Process.Start(psi))
+                {
+                    var o = p.StandardOutput.ReadToEndAsync();
+                    var e = p.StandardError.ReadToEndAsync();
+                    if (!p.WaitForExit(5000)) { try { p.Kill(); } catch { } }
+                    string txt = "";
+                    try { txt = o.Result + "\n" + e.Result; } catch { }
+                    SupportsPin = Regex.IsMatch(txt, @"(?m)^\s*-pin\b");
+                    SupportsMp4 = Regex.IsMatch(txt, @"(?m)^\s*-mp4\b");
+                    var m = Regex.Match(txt, @"UxPlay\s+v?(\d+\.\d+(\.\d+)?)");
+                    if (m.Success) Version = m.Groups[1].Value;
+                }
+            }
+            catch { }
+        }
+
+        static string FindUxPlay()
+        {
+            // 1) the copy shipped with Riflesso
+            var engine = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "engine");
+            var hit = Search(engine, 6);
+            if (hit != null) return hit;
+            // 2) a UxPlay the user installed separately
+            foreach (var r in new[] {
+                Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
+                Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),
+                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs") })
+            {
+                if (string.IsNullOrEmpty(r)) continue;
+                foreach (var dir in SafeDirs(r).Where(x => x.IndexOf("uxplay", StringComparison.OrdinalIgnoreCase) >= 0))
+                {
+                    hit = Search(dir, 5);
+                    if (hit != null) return hit;
+                }
+            }
+            return null;
+        }
+        static IEnumerable<string> SafeDirs(string d) { try { return Directory.GetDirectories(d); } catch { return new string[0]; } }
+        static string Search(string dir, int depth)
+        {
+            if (depth < 0 || !Directory.Exists(dir)) return null;
+            var f = Path.Combine(dir, "uxplay.exe");
+            if (File.Exists(f)) return f;
+            foreach (var sub in SafeDirs(dir)) { var h = Search(sub, depth - 1); if (h != null) return h; }
+            return null;
+        }
+
+        void SetPower(string p)
+        {
+            if (p == Power) return;
+            var old = Power; Power = p;
+            PowerChanged?.Invoke(old, p);
+        }
+
+        public bool Running => proc != null && !proc.HasExited;
+
+        /// <summary>Returns null on success, otherwise an error key the UI translates.</summary>
+        public string Start(Settings s)
+        {
+            if (Running) return null;
+            if (Exe == null || !File.Exists(Exe)) Locate();
+            if (Exe == null) return "UxPlay non trovato: reinstalla Riflesso";
+            if (Process.GetProcessesByName("uxplay").Length > 0) return "C'è già un altro UxPlay acceso: chiudilo e riprova";
+
+            string size = s.Res == "720p" ? "1280x720" : s.Res == "1440p" ? "2560x1440" : "1920x1080";
+            var a = $"-n \"{s.Name}\" -nh -s {size} -fps {s.Fps}";
+            if (s.Full) a += " -fs";
+            if (!s.Audio) a += " -as 0";
+            if (s.Pin && SupportsPin && s.PinCode.Length > 0) a += " -pin " + s.PinCode;
+            recRun = s.RecAuto && SupportsMp4;
+            if (recRun)
+            {
+                Directory.CreateDirectory(VideoDir);
+                a += " -mp4 \"" + Path.Combine(VideoDir, "Riflesso " + DateTime.Now.ToString("yyyy-MM-dd HH.mm.ss")) + "\"";
+            }
+            var psi = new ProcessStartInfo(Exe, a)
+            {
+                UseShellExecute = false, CreateNoWindow = true,
+                RedirectStandardOutput = true, RedirectStandardError = true,
+                WorkingDirectory = Path.GetDirectoryName(Exe)
+            };
+            lock (logLock) log.Clear();
+            try
+            {
+                proc = new Process { StartInfo = psi, EnableRaisingEvents = true };
+                proc.OutputDataReceived += (o, e) => AddLog(e.Data);
+                proc.ErrorDataReceived += (o, e) => AddLog(e.Data);
+                proc.Start();
+                proc.BeginOutputReadLine(); proc.BeginErrorReadLine();
+            }
+            catch { proc = null; return "Avvio di UxPlay non riuscito"; }
+            startedAt = DateTime.Now; runKey = s.ReceiverKey; Error = ""; liveHits = idleHits = 0;
+            SetPower("starting");
+            return null;
+        }
+
+        void AddLog(string line)
+        {
+            if (string.IsNullOrWhiteSpace(line)) return;
+            lock (logLock) { log.AddLast(line.Trim()); while (log.Count > 30) log.RemoveFirst(); }
+        }
+
+        public void Stop()
+        {
+            var p = proc; proc = null;
+            if (p != null) { try { if (!p.HasExited) p.Kill(); } catch { } try { p.Dispose(); } catch { } }
+            Error = "";
+            SetPower("off");
+        }
+
+        /// <summary>Restart if receiver-related settings changed while running.</summary>
+        public void Apply(Settings s)
+        {
+            if (Running && s.ReceiverKey != runKey) { Stop(); Start(s); }
+        }
+
+        /// <summary>Called about twice a second from the UI thread.</summary>
+        public void Tick(Action onLive)
+        {
+            if (proc == null) return;
+            if (proc.HasExited)
+            {
+                string last;
+                lock (logLock) last = log.LastOrDefault(l => l.Length > 0) ?? "si è chiuso da solo";
+                if (last.Length > 140) last = last.Substring(0, 140) + "…";
+                Error = last;
+                try { proc.Dispose(); } catch { }
+                proc = null;
+                SetPower("off");
+                return;
+            }
+            if (Power == "starting" && (DateTime.Now - startedAt).TotalSeconds > 1.5) SetPower("listening");
+            if (Power == "starting") return;
+            int n = Native.EstablishedConnections(proc.Id);
+            if (n > 0) { liveHits++; idleHits = 0; } else { idleHits++; liveHits = 0; }
+            if (Power == "listening" && liveHits >= 3) { SetPower("live"); onLive?.Invoke(); }
+            else if (Power == "live" && idleHits >= 3) SetPower("listening");
+        }
+
+        public IntPtr Window
+        {
+            get
+            {
+                try { if (Running) { proc.Refresh(); return proc.MainWindowHandle; } } catch { }
+                return IntPtr.Zero;
+            }
+        }
+    }
+}

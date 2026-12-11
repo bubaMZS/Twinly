@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Riflesso</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='6' y='2' width='12' height='20' rx='3' fill='%23FF8A3D'/%3E%3C/svg%3E">
+<style>
+@font-face{font-family:Sora;font-weight:500;src:url(fonts/sora-latin-500-normal.woff2) format('woff2')}
+@font-face{font-family:Sora;font-weight:600;src:url(fonts/sora-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:Sora;font-weight:700;src:url(fonts/sora-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:Inter;font-weight:400;src:url(fonts/inter-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:Inter;font-weight:500;src:url(fonts/inter-latin-500-normal.woff2) format('woff2')}
+@font-face{font-family:Inter;font-weight:600;src:url(fonts/inter-latin-600-normal.woff2) format('woff2')}
+html,body{margin:0;height:100%;overflow:hidden;background:#0B0710;user-select:none}
+#stage{position:fixed;left:50%;top:50%;width:1280px;height:800px;transform-origin:center center}
+input{user-select:text}
+</style>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="stage"><div id="app"></div></div>
+<script>
+(function(){var st=document.getElementById('stage');function fit(){var k=Math.min(innerWidth/1280,innerHeight/800);st.style.transform='translate(-50%,-50%) scale('+k+')';document.body.style.background=k<1?'#000':'';}addEventListener('resize',fit);fit();})();
+</script>
+<script src="vendor/standalone.umd.js"></script>
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
