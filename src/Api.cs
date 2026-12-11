@@ -112,17 +112,23 @@ namespace Twinly
         /// <summary>The five checks of the Diagnostics page. Runs off the UI thread.</summary>
         public static Dictionary<string, object> Diag(Receiver rx)
         {
-            var c = new List<object>();
-            c.Add(rx.Exe != null ? (rx.Version.Length > 0 ? Check(true, "v{x}", rx.Version) : Check(true, "Trovato")) : Check(false, "Non trovato"));
-            try
+            // each check stands alone: one failing check must not hide the others
+            Func<string, Func<Dictionary<string, object>>, Dictionary<string, object>> safe = (what, f) =>
             {
-                var svc = ServiceController.GetServices().FirstOrDefault(x => x.ServiceName == "Bonjour Service");
-                c.Add(svc == null ? Check(false, "Non installato") : svc.Status == ServiceControllerStatus.Running ? Check(true, "In esecuzione") : Check(false, "Installato ma fermo"));
-            }
-            catch { c.Add(Check(false, "Non installato")); }
-            c.Add(FirewallOk() ? Check(true, "Reti private") : Check(false, "Regole mancanti"));
-            c.Add(NetworkCheck());
-            c.Add(Gpu.Length > 0 ? Check(true, "{x}", Gpu) : Check(false, "Non rilevata"));
+                try { return f(); } catch (Exception ex) { Log.Write("diag " + what, ex); return Check(false, "Errore"); }
+            };
+            var c = new List<object>
+            {
+                safe("uxplay", () => rx.Exe != null ? (rx.Version.Length > 0 ? Check(true, "v{x}", rx.Version) : Check(true, "Trovato")) : Check(false, "Non trovato")),
+                safe("bonjour", () =>
+                {
+                    var svc = ServiceController.GetServices().FirstOrDefault(x => x.ServiceName == "Bonjour Service");
+                    return svc == null ? Check(false, "Non installato") : svc.Status == ServiceControllerStatus.Running ? Check(true, "In esecuzione") : Check(false, "Installato ma fermo");
+                }),
+                safe("firewall", () => FirewallOk() ? Check(true, "Reti private") : Check(false, "Regole mancanti")),
+                safe("network", NetworkCheck),
+                safe("gpu", () => { if (Gpu.Length == 0) DetectGpu(); return Gpu.Length > 0 ? Check(true, "{x}", Gpu) : Check(false, "Non rilevata"); }),
+            };
             return Ok("checks", c);
         }
 

@@ -99,9 +99,9 @@ namespace Twinly
                 Quit(); return;
             }
             var core = web.CoreWebView2;
-            var ui = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "ui");
-            core.SetVirtualHostNameToFolderMapping(Host, ui, CoreWebView2HostResourceAccessKind.DenyCors);
-            core.AddWebResourceRequestedFilter("https://" + Host + "/api/*", CoreWebView2WebResourceContext.All);
+            // Everything on https://twinly.app is answered here: the UI files from the ui folder and /api/* by HandleApi.
+            // (A virtual-host folder mapping would swallow /api/* requests before this event sees them.)
+            core.AddWebResourceRequestedFilter("https://" + Host + "/*", CoreWebView2WebResourceContext.All);
             core.WebResourceRequested += OnApi;
             core.Settings.AreDefaultContextMenusEnabled = false;
             core.Settings.AreDevToolsEnabled = false;
@@ -112,23 +112,52 @@ namespace Twinly
             core.Navigate("https://" + Host + "/index.html");
         }
 
+        static readonly string UiDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "ui");
+        static readonly Dictionary<string, string> Mime = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            [".html"] = "text/html; charset=utf-8", [".js"] = "text/javascript; charset=utf-8", [".css"] = "text/css; charset=utf-8",
+            [".json"] = "application/json", [".svg"] = "image/svg+xml", [".png"] = "image/png", [".jpg"] = "image/jpeg",
+            [".woff2"] = "font/woff2", [".woff"] = "font/woff", [".mp3"] = "audio/mpeg", [".ico"] = "image/x-icon",
+        };
+
         async void OnApi(object sender, CoreWebView2WebResourceRequestedEventArgs e)
         {
             var deferral = e.GetDeferral();
+            var envw = web.CoreWebView2.Environment;
             try
             {
                 var uri = new Uri(e.Request.Uri);
-                var name = uri.AbsolutePath.Substring("/api/".Length);
-                string body = null;
-                if (e.Request.Method == "POST" && e.Request.Content != null)
-                    using (var r = new StreamReader(e.Request.Content, Encoding.UTF8)) body = r.ReadToEnd();
-                object result = await HandleApi(name, e.Request.Method, body);
-                var bytes = Encoding.UTF8.GetBytes(json.Serialize(result));
-                e.Response = web.CoreWebView2.Environment.CreateWebResourceResponse(new MemoryStream(bytes), 200, "OK", "Content-Type: application/json; charset=utf-8\r\nCache-Control: no-store");
+                var path = Uri.UnescapeDataString(uri.AbsolutePath);
+                if (path.StartsWith("/api/"))
+                {
+                    var name = path.Substring("/api/".Length);
+                    string body = null;
+                    if (e.Request.Method == "POST" && e.Request.Content != null)
+                        using (var r = new StreamReader(e.Request.Content, Encoding.UTF8)) body = r.ReadToEnd();
+                    object result;
+                    try { result = await HandleApi(name, e.Request.Method, body); }
+                    catch (Exception ex) { Log.Write("api " + name, ex); result = Api.Fail("Errore interno"); }
+                    var bytes = Encoding.UTF8.GetBytes(json.Serialize(result));
+                    e.Response = envw.CreateWebResourceResponse(new MemoryStream(bytes), 200, "OK", "Content-Type: application/json; charset=utf-8\r\nCache-Control: no-store");
+                    return;
+                }
+                // static UI file, never outside the ui folder
+                if (path == "/") path = "/index.html";
+                var file = Path.GetFullPath(Path.Combine(UiDir, path.TrimStart('/').Replace('/', Path.DirectorySeparatorChar)));
+                if (!file.StartsWith(UiDir + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) || !File.Exists(file))
+                {
+                    e.Response = envw.CreateWebResourceResponse(null, 404, "Not Found", "");
+                    return;
+                }
+                string type;
+                if (!Mime.TryGetValue(Path.GetExtension(file), out type)) type = "application/octet-stream";
+                var data = File.ReadAllBytes(file);
+                e.Response = envw.CreateWebResourceResponse(new MemoryStream(data), 200, "OK", "Content-Type: " + type + "\r\nCache-Control: no-cache");
             }
-            catch
+            catch (Exception ex)
             {
-                e.Response = web.CoreWebView2.Environment.CreateWebResourceResponse(null, 500, "Error", "");
+                Log.Write("request " + e.Request.Uri, ex);
+                e.Response = envw.CreateWebResourceResponse(null, 500, "Error", "");
             }
             finally { deferral.Complete(); }
         }

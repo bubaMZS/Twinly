@@ -98,6 +98,8 @@ window.TWINLY_I18N = {
   'Ripeti test': { en: 'Run again', es: 'Repetir prueba', fr: 'Relancer', de: 'Erneut prüfen', pt: 'Repetir teste' },
   'Esegui test': { en: 'Run checks', es: 'Ejecutar prueba', fr: 'Lancer le test', de: 'Prüfung starten', pt: 'Executar teste' },
   'Da controllare': { en: 'Not checked', es: 'Sin comprobar', fr: 'À vérifier', de: 'Nicht geprüft', pt: 'Por verificar' },
+  'Errore': { en: 'Error', es: 'Error', fr: 'Erreur', de: 'Fehler', pt: 'Erro' },
+  'Errore interno': { en: 'Internal error', es: 'Error interno', fr: 'Erreur interne', de: 'Interner Fehler', pt: 'Erro interno' },
   'Nessuna risposta': { en: 'No answer', es: 'Sin respuesta', fr: 'Pas de réponse', de: 'Keine Antwort', pt: 'Sem resposta' },
   'UxPlay installato': { en: 'UxPlay installed', es: 'UxPlay instalado', fr: 'UxPlay installé', de: 'UxPlay installiert', pt: 'UxPlay instalado' },
   'Bonjour attivo': { en: 'Bonjour running', es: 'Bonjour activo', fr: 'Bonjour actif', de: 'Bonjour läuft', pt: 'Bonjour ativo' },
