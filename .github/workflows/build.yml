@@ -17,9 +17,16 @@ jobs:
 
       - name: Version
         shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          if ($env:GITHUB_REF_TYPE -eq 'tag') { $v = $env:GITHUB_REF_NAME.TrimStart('v') } else { $v = '2.0.0' }
+          # the version lives in the VERSION file: raising it and pushing to main publishes a new release
+          if ($env:GITHUB_REF_TYPE -eq 'tag') { $v = $env:GITHUB_REF_NAME.TrimStart('v') } else { $v = (Get-Content VERSION -Raw).Trim() }
           "VERSION=$v" | Out-File $env:GITHUB_ENV -Append
+          gh release view "v$v" -R $env:GITHUB_REPOSITORY *> $null
+          $new = if ($LASTEXITCODE) { 'true' } else { 'false' }
+          "NEW_RELEASE=$new" | Out-File $env:GITHUB_ENV -Append
+          Write-Host "version $v, new release: $new"
           (Get-Content src/Api.cs -Raw).Replace('__GITHUB_REPOSITORY__', $env:GITHUB_REPOSITORY) | Set-Content src/Api.cs -Encoding utf8
 
       - name: Build Twinly.exe
@@ -98,9 +105,13 @@ jobs:
           path: out/*.exe
 
       - name: Publish release
-        if: github.ref_type == 'tag'
+        if: github.ref_type == 'tag' || (github.ref == 'refs/heads/main' && env.NEW_RELEASE == 'true')
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: v${{ env.VERSION }}
+          name: Twinly ${{ env.VERSION }}
+          target_commitish: ${{ github.sha }}
+          make_latest: true
           files: out/*.exe
           body: |
             **Download `Twinly-Setup-${{ env.VERSION }}.exe` below, run it, done.**
