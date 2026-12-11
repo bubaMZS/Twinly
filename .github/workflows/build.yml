@@ -31,15 +31,20 @@ jobs:
           Get-ChildItem dist/app | Format-Table Name, Length
 
       - name: Get the UxPlay engine (uxplay-windows 1.72.1-3, contains uxplay.exe)
+        timeout-minutes: 12
         shell: pwsh
         run: |
           $url = 'https://github.com/leapbtw/uxplay-windows/releases/download/1.72.1-3/uxplay-windows-installer-v1.72.1-3.exe'
-          Invoke-WebRequest $url -OutFile uxw.exe
+          Write-Host "$(Get-Date -f T) downloading"
+          curl.exe -fL --retry 3 --max-time 300 -o uxw.exe $url
+          if ($LASTEXITCODE) { throw "download failed ($LASTEXITCODE)" }
+          Write-Host "$(Get-Date -f T) downloaded $((Get-Item uxw.exe).Length) bytes, installing"
           # run the installer, waiting only for the setup process itself (it starts a tray app that never exits)
           $p = Start-Process .\uxw.exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/NOICONS','/DIR=C:\uxw' -PassThru
           # its last steps (extra runtimes, tray app) can hang on a runner: stop once uxplay.exe is in place and stable
           for ($i = 0; $i -lt 60 -and -not $p.HasExited; $i++) {
             Start-Sleep 5
+            Write-Host "$(Get-Date -f T) waiting, files: $((Get-ChildItem C:\uxw -Recurse -File -ErrorAction SilentlyContinue).Count)"
             if ($i -ge 6 -and (Get-ChildItem C:\uxw -Recurse -Filter uxplay.exe -ErrorAction SilentlyContinue)) { Start-Sleep 20; break }
           }
           Get-CimInstance Win32_Process | Select-Object ProcessId, ParentProcessId, Name, CommandLine | Format-Table -AutoSize | Out-String -Width 300 | Write-Host
