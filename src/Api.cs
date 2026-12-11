@@ -172,6 +172,12 @@ namespace Twinly
             catch { return Check(false, "Nessuna rete"); }
         }
 
+        public static string UpdateAsset = "";
+        public static int UpdateProgress = -1;   // -1 idle, 0..100 downloading, 101 starting the installer
+        public static string UpdateError = "";
+
+        static Version Norm(Version v) => new Version(v.Major, v.Minor, Math.Max(0, v.Build));
+
         public static async Task CheckForUpdate()
         {
             if (Repo.StartsWith("__")) return;
@@ -181,17 +187,60 @@ namespace Twinly
                 using (var http = new HttpClient())
                 {
                     http.DefaultRequestHeaders.UserAgent.ParseAdd("Twinly");
-                    http.Timeout = TimeSpan.FromSeconds(10);
+                    http.Timeout = TimeSpan.FromSeconds(15);
                     var json = await http.GetStringAsync("https://api.github.com/repos/" + Repo + "/releases/latest");
                     var tag = Regex.Match(json, "\"tag_name\"\\s*:\\s*\"v?([^\"]+)\"").Groups[1].Value;
                     var url = Regex.Match(json, "\"html_url\"\\s*:\\s*\"([^\"]+/releases/tag/[^\"]+)\"").Groups[1].Value;
-                    if (Version.TryParse(tag, out var latest) && latest > typeof(Api).Assembly.GetName().Version)
+                    var asset = Regex.Match(json, "\"browser_download_url\"\\s*:\\s*\"([^\"]+Twinly-Setup[^\"]*\\.exe)\"").Groups[1].Value;
+                    if (Version.TryParse(tag, out var latest) && Norm(latest) > Norm(typeof(Api).Assembly.GetName().Version))
                     {
-                        UpdateVersion = tag; UpdateUrl = url.Length > 0 ? url : "https://github.com/" + Repo + "/releases/latest";
+                        UpdateVersion = tag; UpdateAsset = asset;
+                        UpdateUrl = url.Length > 0 ? url : "https://github.com/" + Repo + "/releases/latest";
                     }
                 }
             }
-            catch { }
+            catch (Exception ex) { Log.Write("update check", ex); }
+        }
+
+        /// <summary>Downloads the new installer; returns its path, or null (UpdateError says why).</summary>
+        public static async Task<string> DownloadUpdate()
+        {
+            UpdateError = "";
+            if (UpdateAsset.Length == 0) { UpdateError = "Download non riuscito"; return null; }
+            var file = Path.Combine(Path.GetTempPath(), "Twinly-Setup-" + UpdateVersion + ".exe");
+            try
+            {
+                UpdateProgress = 0;
+                using (var http = new HttpClient { Timeout = TimeSpan.FromMinutes(15) })
+                {
+                    http.DefaultRequestHeaders.UserAgent.ParseAdd("Twinly");
+                    using (var resp = await http.GetAsync(UpdateAsset, HttpCompletionOption.ResponseHeadersRead))
+                    {
+                        resp.EnsureSuccessStatusCode();
+                        long total = resp.Content.Headers.ContentLength ?? 0, done = 0;
+                        using (var src = await resp.Content.ReadAsStreamAsync())
+                        using (var dst = File.Create(file))
+                        {
+                            var buf = new byte[81920]; int n;
+                            while ((n = await src.ReadAsync(buf, 0, buf.Length)) > 0)
+                            {
+                                await dst.WriteAsync(buf, 0, n); done += n;
+                                if (total > 0) UpdateProgress = (int)Math.Min(99, done * 100 / total);
+                            }
+                        }
+                        if (total > 0 && new FileInfo(file).Length != total) throw new IOException("incomplete download");
+                    }
+                }
+                UpdateProgress = 100;
+                return file;
+            }
+            catch (Exception ex)
+            {
+                Log.Write("update download", ex);
+                UpdateError = "Download non riuscito"; UpdateProgress = -1;
+                try { File.Delete(file); } catch { }
+                return null;
+            }
         }
     }
 }

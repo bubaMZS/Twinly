@@ -3,7 +3,7 @@
 ; firewall rules are replaced (never duplicated), an older Twinly is updated in place.
 
 #ifndef AppVersion
-  #define AppVersion "1.0.1"
+  #define AppVersion "1.1.0"
 #endif
 #define Dist "..\dist"
 
@@ -96,6 +96,8 @@ Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""Twinly UxPlay TCP"" dir=in action=allow protocol=TCP profile=private,domain program=""{code:UxPlayExe}"""; Flags: runhidden waituntilterminated
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""Twinly UxPlay UDP"" dir=in action=allow protocol=UDP profile=private,domain program=""{code:UxPlayExe}"""; Flags: runhidden waituntilterminated
 Filename: "{app}\Twinly.exe"; Description: "{cm:LaunchProgram,Twinly}"; Flags: nowait postinstall skipifsilent runasoriginaluser
+; in-app update (/UPDATE=1): reopen Twinly by itself when the silent install is done
+Filename: "{app}\Twinly.exe"; Flags: nowait runasoriginaluser; Check: IsUpdate
 
 [UninstallRun]
 Filename: "{sys}\taskkill.exe"; Parameters: "/F /IM Twinly.exe"; Flags: runhidden; RunOnceId: "KillApp"
@@ -108,6 +110,11 @@ Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "Twinly"; Flags: uninsdeletevalue dontcreatekey
 
 [Code]
+function IsUpdate: Boolean;
+begin
+  Result := ExpandConstant('{param:UPDATE|0}') = '1';
+end;
+
 var
   UxPath: String;
 

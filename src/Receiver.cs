@@ -14,6 +14,13 @@ namespace Twinly
         public string Version { get; private set; } = "";
         public bool SupportsPin { get; private set; }
         public bool SupportsMp4 { get; private set; }
+        public bool SupportsVsync { get; private set; }
+        public bool SupportsVd { get; private set; }
+        public DateTime LiveSince { get; private set; }
+
+        // GPU (D3D11) H.264 decoding: tried once; if UxPlay dies right away with it, Twinly falls back to the default decoder
+        bool hwTried, hwBroken;
+        Settings lastSettings;
 
         public string Power { get; private set; } = "off"; // off | starting | listening | live
         public string Error { get; private set; } = "";
@@ -53,6 +60,8 @@ namespace Twinly
                     try { txt = o.Result + "\n" + e.Result; } catch { }
                     SupportsPin = Regex.IsMatch(txt, @"(?m)^\s*-pin\b");
                     SupportsMp4 = Regex.IsMatch(txt, @"(?m)^\s*-mp4\b");
+                    SupportsVsync = Regex.IsMatch(txt, @"(?m)^\s*-vsync\b");
+                    SupportsVd = Regex.IsMatch(txt, @"(?m)^\s*-vd\b");
                     var m = Regex.Match(txt, @"UxPlay\s+v?(\d+\.\d+(\.\d+)?)");
                     if (m.Success) Version = m.Groups[1].Value;
                 }
@@ -111,6 +120,10 @@ namespace Twinly
             string size = s.Res == "720p" ? "1280x720" : s.Res == "1440p" ? "2560x1440" : "1920x1080";
             var a = $"-n \"{s.Name}\" -nh -s {size} -fps {s.Fps}";
             if (s.Full) a += " -fs";
+            if (s.LowLatency && SupportsVsync) a += " -vsync no";   // play frames as they arrive instead of waiting on timestamps
+            hwTried = !hwBroken && SupportsVd && HasPlugin("libgstd3d11.dll");
+            if (hwTried) a += " -vd d3d11h264dec";                 // decode on the graphics card
+            lastSettings = s;
             if (!s.Audio) a += " -as 0";
             else { var sink = AudioSink(); if (sink != null) a += " -as " + sink; }
             if (s.Pin && SupportsPin && s.PinCode.Length > 0) a += " -pin " + s.PinCode;
@@ -162,6 +175,12 @@ namespace Twinly
         /// Pick the Windows audio output explicitly: GStreamer's automatic choice can end up on a sink that plays
         /// nothing. WASAPI (the modern Windows audio API, default output device) first, DirectSound as fallback.
         /// </summary>
+        bool HasPlugin(string dll)
+        {
+            try { return File.Exists(Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(Exe)), "lib", "gstreamer-1.0", dll)); }
+            catch { return false; }
+        }
+
         string AudioSink()
         {
             try
@@ -179,7 +198,7 @@ namespace Twinly
         public void Stop()
         {
             var p = proc; proc = null;
-            if (p != null) { try { if (!p.HasExited) p.Kill(); } catch { } try { p.Dispose(); } catch { } }
+            if (p != null) { try { if (!p.HasExited) { p.Kill(); p.WaitForExit(3000); } } catch { } try { p.Dispose(); } catch { } }
             Error = "";
             SetPower("off");
         }
@@ -194,6 +213,17 @@ namespace Twinly
         public void Tick(Action onLive)
         {
             if (proc == null) return;
+            if (proc.HasExited && hwTried && !hwBroken && (DateTime.Now - startedAt).TotalSeconds < 8 && lastSettings != null)
+            {
+                // the GPU decoder didn't work on this PC: start again with the default one
+                hwBroken = true;
+                Log.Write("UxPlay exited right after starting with the GPU decoder; retrying without it");
+                try { proc.Dispose(); } catch { }
+                proc = null;
+                SetPower("off");
+                Start(lastSettings);
+                return;
+            }
             if (proc.HasExited)
             {
                 string last;
@@ -209,8 +239,18 @@ namespace Twinly
             if (Power == "starting") return;
             int n = Native.EstablishedConnections(proc.Id);
             if (n > 0) { liveHits++; idleHits = 0; } else { idleHits++; liveHits = 0; }
-            if (Power == "listening" && liveHits >= 3) { SetPower("live"); onLive?.Invoke(); }
+            if (Power == "listening" && liveHits >= 3) { LiveSince = DateTime.Now; SetPower("live"); onLive?.Invoke(); }
             else if (Power == "live" && idleHits >= 3) SetPower("listening");
+        }
+
+        public int Pid { get { try { return Running ? proc.Id : 0; } catch { return 0; } } }
+
+        /// <summary>Disconnect the iPhone but keep the receiver available.</summary>
+        public void Restart()
+        {
+            var s = lastSettings;
+            Stop();
+            if (s != null) Start(s);
         }
 
         public IntPtr Window

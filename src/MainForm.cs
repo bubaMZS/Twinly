@@ -21,6 +21,7 @@ namespace Twinly
         readonly ToolStripMenuItem miOpen = new ToolStripMenuItem(), miToggle = new ToolStripMenuItem(), miQuit = new ToolStripMenuItem();
         readonly Timer timer = new Timer { Interval = 500 };
         readonly Receiver rx = new Receiver();
+        Overlay overlay;
         readonly JavaScriptSerializer json = new JavaScriptSerializer();
         Settings settings = Settings.Load();
         readonly bool autostart;
@@ -52,9 +53,18 @@ namespace Twinly
 
             timer.Tick += (s, e) => rx.Tick(() => { if (settings.Notify) Balloon(Strings.T("live"), ToolTipIcon.Info); });
             timer.Start();
+            overlay = new Overlay(rx, () => settings.Overlay, () => ShowApp());
 
             Api.DetectGpu();
             _ = Api.CheckForUpdate();
+            var upd = new Timer { Interval = 3 * 60 * 60 * 1000 };
+            upd.Tick += async (s, e) =>
+            {
+                var before = Api.UpdateVersion;
+                await Api.CheckForUpdate();
+                if (Api.UpdateVersion.Length > 0 && Api.UpdateVersion != before) Balloon(Strings.T("update") + " " + Api.UpdateVersion, ToolTipIcon.Info);
+            };
+            upd.Start();
             if (autostart) { var err = rx.Start(settings); if (err != null) Balloon(Strings.T(err), ToolTipIcon.Warning); }
         }
 
@@ -173,7 +183,8 @@ namespace Twinly
                     {
                         ["found"] = rx.Exe != null,
                         ["supports"] = new Dictionary<string, object> { ["pin"] = rx.SupportsPin, ["mp4"] = rx.SupportsMp4 },
-                        ["gpu"] = Api.Gpu, ["version"] = rx.Version, ["update"] = Api.UpdateVersion
+                        ["gpu"] = Api.Gpu, ["version"] = rx.Version, ["update"] = Api.UpdateVersion,
+                        ["updating"] = Api.UpdateProgress, ["updateError"] = Api.UpdateError
                     });
                 case "config":
                     if (method == "POST")
@@ -203,7 +214,7 @@ namespace Twinly
                 case "open":
                     Api.Open(obj); return Api.Ok();
                 case "update":
-                    if (Api.UpdateUrl.Length > 0) Process.Start(new ProcessStartInfo(Api.UpdateUrl) { UseShellExecute = true });
+                    if (Api.UpdateProgress < 0) _ = InstallUpdate();
                     return Api.Ok();
                 default:
                     return Api.Fail("unknown");
@@ -261,9 +272,29 @@ namespace Twinly
             base.OnFormClosing(e);
         }
 
+        /// <summary>Download the new installer, run it silently (Windows asks for permission once), close Twinly; the installer reopens it.</summary>
+        async Task InstallUpdate()
+        {
+            var file = await Api.DownloadUpdate();
+            if (file == null) return;
+            Api.UpdateProgress = 101;
+            try
+            {
+                Process.Start(new ProcessStartInfo(file, "/SILENT /SUPPRESSMSGBOXES /NORESTART /UPDATE=1") { UseShellExecute = true, Verb = "runas" });
+                Quit();
+            }
+            catch (Exception ex)
+            {
+                // most often: the Windows permission prompt was declined
+                Log.Write("update start", ex);
+                Api.UpdateError = "Aggiornamento annullato"; Api.UpdateProgress = -1;
+            }
+        }
+
         public void Quit()
         {
             quitting = true;
+            try { overlay?.Close(); } catch { }
             rx.Stop();
             tray.Visible = false;
             Application.Exit();

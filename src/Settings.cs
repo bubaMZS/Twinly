@@ -58,6 +58,8 @@ namespace Twinly
         public int Fps { get { var f = Get("fps"); return f is int i && (i == 30 || i == 60) ? i : 60; } }
         public bool Full => B(Get("rx", "full"), true);
         public bool Audio => B(Get("rx", "audio"), true);
+        public bool LowLatency => B(Get("rx", "lowlat"), true);
+        public bool Overlay => B(Get("rx", "overlay"), true);
         public bool Pin => B(Get("dev", "pin"), false);
         public string PinCode { get { var p = Get("pinCode") as string ?? ""; var o = new StringBuilder(); foreach (var c in p) if (char.IsDigit(c)) o.Append(c); return o.ToString(); } }
         public bool Notify => B(Get("dev", "notify"), true);
@@ -68,6 +70,6 @@ namespace Twinly
         public bool Xmas => B(Get("xmas"), true);
 
         /// <summary>Settings that require restarting UxPlay when they change.</summary>
-        public string ReceiverKey => string.Join("|", Name, Res, Fps, Full, Audio, Pin, PinCode, RecAuto);
+        public string ReceiverKey => string.Join("|", Name, Res, Fps, Full, Audio, LowLatency, Pin, PinCode, RecAuto);
     }
 }

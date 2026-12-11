@@ -4,7 +4,7 @@ class App extends Component {
   constructor(p) {
     super(p);
     this.state = { page:'home', navOpen:false, power:'off', holding:false, burst:false, secs:0, rec:false, recSecs:0, recs:[], flash:false, toast:'', toastKey:0, santaTalk:false,
-      res:'1080p', fps:60, rx:{ full:true, audio:true }, dev:{ pin:false, notify:true }, name:'Twinly-PC', lang:'en', recAuto:false, pinCode:'', srv:{ found:true, supports:{ pin:true, mp4:false }, gpu:'', version:'' }, files:[], diagRes:[],
+      res:'1080p', fps:60, rx:{ full:true, audio:true, lowlat:true, overlay:true }, dev:{ pin:false, notify:true }, name:'Twinly-PC', lang:'en', recAuto:false, pinCode:'', srv:{ found:true, supports:{ pin:true, mp4:false }, gpu:'', version:'' }, files:[], diagRes:[],
       theme: p.initTheme ?? 'dark', accent:'arancio', xmas: p.initXmas ?? true, snow:true, anim:true, plx:50,
       sys:{ sound:true, santaVoice:true, boot:false, tray:true }, vol:60, diagStep:-1, mPlay:false, track:0, mVol:45, mPos:0, mDur:0 };
     this.el = {}; this.mx = 0; this.my = 0; this.cx = 0; this.cy = 0; this.t = 0; this.last = 0;
@@ -40,6 +40,8 @@ class App extends Component {
       const s = this.state, P = r.power, was = s.power;
       const upd = { srv: r.srv || s.srv, files: r.files || s.files };
       if (r.srv && r.srv.update && !this.updShown) { this.updShown = true; this.say(this.tr('Aggiornamento disponibile: {x}', r.srv.update)); }
+      if (r.srv && r.srv.updateError && r.srv.updateError !== this.updErr) { this.updErr = r.srv.updateError; this.say(this.tr(r.srv.updateError)); }
+      if (r.srv && !r.srv.updateError) this.updErr = '';
       if (was === 'starting' && P === 'off' && Date.now() - (this.startAt || 0) < 4000) { this.setState(upd); return; }
       if (P !== was) {
         upd.power = P;
@@ -360,7 +362,9 @@ class App extends Component {
       fpsOptions: [30, 60].map((f) => ({ label: f + ' fps', ...seg(s.fps === f), pick: () => { this.sfx('tap'); this.setState({ fps:f }); } })),
       rxToggles: [
         { label:this.tr('Schermo intero alla connessione'), ...sw(s.rx.full, A.c), flip: flip('rx','full') },
-        { label:this.tr('Audio dall\'iPhone'), ...sw(s.rx.audio, A.c), flip: flip('rx','audio') }
+        { label:this.tr('Audio dall\'iPhone'), ...sw(s.rx.audio, A.c), flip: flip('rx','audio') },
+        { label:this.tr('Bassa latenza'), ...sw(s.rx.lowlat !== false, A.c), flip: flip('rx','lowlat') },
+        { label:this.tr('Controlli sullo schermo dell\'iPhone'), ...sw(s.rx.overlay !== false, A.c), flip: flip('rx','overlay') }
       ],
       themeOptions: [['dark',this.tr('Scuro')],['light',this.tr('Chiaro')]].map(([id, label]) => ({ label, ...seg(s.theme === id), pick: () => { this.sfx('tap'); this.setState({ theme:id }); } })),
       swatches: Object.keys(names).map((key) => ({ label: this.tr(names[key]), grad: ACC[key].grad, on: s.accent === key ? 'true' : 'false', ring: s.accent === key && !s.xmas ? (dark ? '#fff' : '#1C1714') : 'transparent', op: s.xmas ? 0.4 : 1, pick: () => { this.sfx('tap'); this.setState({ accent:key }); } })),
@@ -760,7 +764,7 @@ class App extends Component {
               <input id="vol" type="range" min="0" max="100" step="5" value=${volVal} onInput=${volChange} style="accent-color:${A.c}" />
             </div>
             <button onClick=${testSound} class="pop nb" style="height:42px;border-radius:999px;border:1px solid ${T.border};background:${T.chip};color:${T.text};font:500 13px Inter,sans-serif;cursor:pointer;transition:transform .15s">${this.tr('Prova i suoni')}</button>
-            ${this.state.srv.update ? html`<button onClick=${() => { this.sfx('tap'); this.api('update', {}); }} class="pop" style="height:42px;border-radius:999px;border:0;background:${A.grad};color:${A.fg};font:600 13px Inter,sans-serif;cursor:pointer">${this.tr('Scarica')} ${this.state.srv.update}</button>` : null}
+            ${this.state.srv.update ? html`<button onClick=${() => { if ((this.state.srv.updating ?? -1) >= 0) return; this.sfx('tap'); this.api('update', {}); }} class="pop" style="height:42px;border-radius:999px;border:0;background:${A.grad};color:${A.fg};font:600 13px Inter,sans-serif;cursor:pointer">${(this.state.srv.updating ?? -1) > 100 ? this.tr('Installazione…') : (this.state.srv.updating ?? -1) >= 0 ? this.tr('Download… {x}%', this.state.srv.updating) : this.tr('Aggiorna a {x}', this.state.srv.update)}</button>` : null}
           </section>
         </div>
       ` : null}
