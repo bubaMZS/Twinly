@@ -3,7 +3,7 @@
 ; firewall rules are replaced (never duplicated), an older Twinly is updated in place.
 
 #ifndef AppVersion
-  #define AppVersion "1.2.3"
+  #define AppVersion "1.2.4"
 #endif
 #define Dist "..\dist"
 

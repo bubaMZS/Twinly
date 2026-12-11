@@ -152,9 +152,14 @@ namespace Twinly
         /// <summary>Network category of the physical adapter that leads to the router (ignores Hamachi, VPNs, virtual adapters).</summary>
         static Dictionary<string, object> NetworkCheck()
         {
-            const string ps = "$p=@(Get-NetAdapter -Physical -EA 0|?{$_.Status -eq 'Up' -and $_.InterfaceDescription -notmatch 'Hamachi|VPN|Virtual|TAP|Wintun|ZeroTier|Tailscale'}|%{$_.ifIndex});" +
+            // 1) physical adapters with a gateway; 2) any adapter with a gateway (USB tethering, odd drivers, Hyper-V host); 3) any profile at all
+            const string ps = "$bad='Hamachi|VPN|TAP|Wintun|ZeroTier|Tailscale|Loopback';" +
+                              "$p=@(Get-NetAdapter -Physical -EA 0|?{$_.Status -eq 'Up' -and $_.InterfaceDescription -notmatch $bad}|%{$_.ifIndex});" +
                               "$g=@(Get-NetIPConfiguration -EA 0|?{$_.IPv4DefaultGateway -and ($p -contains $_.InterfaceIndex)}|%{$_.InterfaceIndex});" +
-                              "Get-NetConnectionProfile -EA 0|?{$g -contains $_.InterfaceIndex}|%{\"$($_.NetworkCategory)|$($_.InterfaceAlias)\"}";
+                              "if(-not $g){$g=@(Get-NetIPConfiguration -EA 0|?{$_.IPv4DefaultGateway -and $_.InterfaceDescription -notmatch $bad}|%{$_.InterfaceIndex})};" +
+                              "$r=@(Get-NetConnectionProfile -EA 0|?{$g -contains $_.InterfaceIndex});" +
+                              "if(-not $r){$r=@(Get-NetConnectionProfile -EA 0|?{$_.IPv4Connectivity -ne 'Disconnected' -and $_.InterfaceAlias -notmatch $bad})};" +
+                              "$r|%{\"$($_.NetworkCategory)|$($_.InterfaceAlias)\"}";
             try
             {
                 var psi = new ProcessStartInfo("powershell.exe", "-NoProfile -NonInteractive -ExecutionPolicy Bypass -Command \"" + ps.Replace("\"", "\\\"") + "\"")
@@ -164,13 +169,13 @@ namespace Twinly
                     var outp = p.StandardOutput.ReadToEndAsync();
                     if (!p.WaitForExit(8000)) { try { p.Kill(); } catch { } }
                     var lines = outp.Result.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries).Select(l => l.Split('|')).Where(x => x.Length == 2).ToList();
-                    if (lines.Count == 0) return Check(false, "Nessuna rete");
+                    if (lines.Count == 0) { Log.Write("network check: no profile found"); return Check(true, "Non verificabile"); }
                     var pub = lines.FirstOrDefault(x => x[0] == "Public");
                     if (pub != null) return Check(false, "{x} è Pubblica", pub[1]);
                     return Check(true, "{x}", lines[0][1]);
                 }
             }
-            catch { return Check(false, "Nessuna rete"); }
+            catch (Exception ex) { Log.Write("network check", ex); return Check(true, "Non verificabile"); }
         }
 
         public static string UpdateAsset = "";

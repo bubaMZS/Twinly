@@ -1,5 +1,10 @@
 # What's new in Twinly
 
+## 1.2.4
+
+### 🐞 Fixed
+- The diagnostic no longer says "No network" on some Windows 10 PCs (USB tethering, hotspots, unusual network adapters). Twinly now checks every connected network, and if it can't tell, it says so instead of showing an error.
+
 ## 1.2.3
 
 ### 🐞 Fixed
