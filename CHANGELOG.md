@@ -1,5 +1,11 @@
 # What's new in Twinly
 
+## 1.2.3
+
+### 🐞 Fixed
+- **Updates inside the app now work.** Earlier versions never actually asked GitHub for new versions, so they always said you had the latest one. From this version on, *Check for updates* in Settings finds and installs new versions by itself.
+- If Twinly can't reach GitHub, it now says so instead of claiming you're up to date.
+
 ## 1.2.2
 
 ### 🐞 Fixed

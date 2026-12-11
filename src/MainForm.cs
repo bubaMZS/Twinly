@@ -230,6 +230,7 @@ namespace Twinly
                     return Api.Ok();
                 case "checkupdate":
                     Task.Run(() => Api.CheckForUpdate()).Wait(20000);   // off the UI thread: no deadlock
+                    if (Api.UpdateCheckError.Length > 0 && Api.UpdateVersion.Length == 0) return Api.Fail("Impossibile controllare gli aggiornamenti");
                     return Api.Ok("update", Api.UpdateVersion);
                 default:
                     return Api.Fail("unknown");

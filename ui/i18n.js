@@ -106,6 +106,7 @@ window.TWINLY_I18N = {
   'Controlla aggiornamenti': { en: 'Check for updates', es: 'Buscar actualizaciones', fr: 'Rechercher des mises à jour', de: 'Nach Updates suchen', pt: 'Procurar atualizações' },
   'Controllo…': { en: 'Checking…', es: 'Comprobando…', fr: 'Vérification…', de: 'Wird geprüft…', pt: 'A verificar…' },
   'Hai già la versione più recente': { en: 'You have the latest version', es: 'Ya tienes la versión más reciente', fr: 'Vous avez la dernière version', de: 'Du hast die neueste Version', pt: 'Já tens a versão mais recente' },
+  'Impossibile controllare gli aggiornamenti': { en: 'Couldn\'t check for updates. Check your internet connection.', es: 'No se pudo buscar actualizaciones. Revisa tu conexión.', fr: 'Impossible de rechercher des mises à jour. Vérifiez votre connexion.', de: 'Updates konnten nicht geprüft werden. Prüfe deine Verbindung.', pt: 'Não foi possível procurar atualizações. Verifica a ligação.' },
   'Aggiorna a {x}': { en: 'Update to {x}', es: 'Actualizar a {x}', fr: 'Mettre à jour vers {x}', de: 'Auf {x} aktualisieren', pt: 'Atualizar para {x}' },
   'Download… {x}%': { en: 'Downloading… {x}%', es: 'Descargando… {x}%', fr: 'Téléchargement… {x}%', de: 'Wird geladen… {x}%', pt: 'A transferir… {x}%' },
   'Installazione…': { en: 'Installing…', es: 'Instalando…', fr: 'Installation…', de: 'Wird installiert…', pt: 'A instalar…' },

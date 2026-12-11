@@ -22,7 +22,8 @@ namespace Twinly
         public static string Gpu = "";
         public static string UpdateVersion = "", UpdateUrl = "";
         // Set at build time by the GitHub workflow (owner/repo).
-        public const string Repo = "__GITHUB_REPOSITORY__";
+        public const string Repo = "bubaMZS/Twinly";
+        public static string UpdateCheckError = "";
 
         public static Dictionary<string, object> Ok(params object[] kv)
         {
@@ -180,7 +181,7 @@ namespace Twinly
 
         public static async Task CheckForUpdate()
         {
-            if (Repo.StartsWith("__")) return;
+            UpdateCheckError = "";
             try
             {
                 System.Net.ServicePointManager.SecurityProtocol |= System.Net.SecurityProtocolType.Tls12;
@@ -194,12 +195,13 @@ namespace Twinly
                     var asset = Regex.Match(json, "\"browser_download_url\"\\s*:\\s*\"([^\"]+Twinly-Setup[^\"]*\\.exe)\"").Groups[1].Value;
                     if (Version.TryParse(tag, out var latest) && Norm(latest) > Norm(typeof(Api).Assembly.GetName().Version))
                     {
-                        UpdateVersion = tag; UpdateAsset = asset;
+                        UpdateVersion = tag;
+                        UpdateAsset = asset.Length > 0 ? asset : "https://github.com/" + Repo + "/releases/download/v" + tag + "/Twinly-Setup-" + tag + ".exe";
                         UpdateUrl = url.Length > 0 ? url : "https://github.com/" + Repo + "/releases/latest";
                     }
                 }
             }
-            catch (Exception ex) { Log.Write("update check", ex); }
+            catch (Exception ex) { UpdateCheckError = ex.GetBaseException().Message; Log.Write("update check", ex); }
         }
 
         /// <summary>Downloads the new installer; returns its path, or null (UpdateError says why).</summary>
