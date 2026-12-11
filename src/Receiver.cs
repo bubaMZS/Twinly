@@ -112,6 +112,7 @@ namespace Twinly
             var a = $"-n \"{s.Name}\" -nh -s {size} -fps {s.Fps}";
             if (s.Full) a += " -fs";
             if (!s.Audio) a += " -as 0";
+            else { var sink = AudioSink(); if (sink != null) a += " -as " + sink; }
             if (s.Pin && SupportsPin && s.PinCode.Length > 0) a += " -pin " + s.PinCode;
             recRun = s.RecAuto && SupportsMp4;
             if (recRun)
@@ -125,7 +126,11 @@ namespace Twinly
                 RedirectStandardOutput = true, RedirectStandardError = true,
                 WorkingDirectory = Path.GetDirectoryName(Exe)
             };
-            lock (logLock) log.Clear();
+            lock (logLock)
+            {
+                log.Clear();
+                try { Directory.CreateDirectory(Path.GetDirectoryName(EngineLog)); File.WriteAllText(EngineLog, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss ") + "uxplay " + a + "\r\n"); } catch { }
+            }
             try
             {
                 proc = new Process { StartInfo = psi, EnableRaisingEvents = true };
@@ -143,7 +148,32 @@ namespace Twinly
         void AddLog(string line)
         {
             if (string.IsNullOrWhiteSpace(line)) return;
-            lock (logLock) { log.AddLast(line.Trim()); while (log.Count > 30) log.RemoveFirst(); }
+            lock (logLock)
+            {
+                log.AddLast(line.Trim()); while (log.Count > 30) log.RemoveFirst();
+                try { if (new FileInfo(EngineLog).Exists && new FileInfo(EngineLog).Length < 1_000_000) File.AppendAllText(EngineLog, DateTime.Now.ToString("HH:mm:ss ") + line.Trim() + "\r\n"); } catch { }
+            }
+        }
+
+        /// <summary>UxPlay's own output for the current session, for troubleshooting.</summary>
+        public static readonly string EngineLog = Path.Combine(Path.GetDirectoryName(Log.FilePath), "uxplay-log.txt");
+
+        /// <summary>
+        /// Pick the Windows audio output explicitly: GStreamer's automatic choice can end up on a sink that plays
+        /// nothing. WASAPI (the modern Windows audio API, default output device) first, DirectSound as fallback.
+        /// </summary>
+        string AudioSink()
+        {
+            try
+            {
+                var root = Path.GetDirectoryName(Path.GetDirectoryName(Exe)); // ...\_internal
+                var plugins = Path.Combine(root, "lib", "gstreamer-1.0");
+                if (!Directory.Exists(plugins)) return null;
+                if (File.Exists(Path.Combine(plugins, "libgstwasapi.dll"))) return "wasapisink";
+                if (File.Exists(Path.Combine(plugins, "libgstdirectsound.dll"))) return "directsoundsink";
+            }
+            catch { }
+            return null;
         }
 
         public void Stop()
