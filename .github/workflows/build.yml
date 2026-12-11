@@ -123,7 +123,7 @@ jobs:
           if (-not $start) { "Twinly $env:VERSION" | Set-Content release-notes.md; exit 0 }
           $body = @()
           for ($i = $start; $i -lt $lines.Count -and $lines[$i] -notmatch '^## '; $i++) { $body += $lines[$i] }
-          $foot = @('', '---', '', '**Download:** `Twinly-Setup-' + $env:VERSION + '.exe` below. Already have Twinly? Open it and press **Update** in Settings.', '',
+          $foot = @('', '---', '', ("**Download:** ``Twinly-Setup-$($env:VERSION).exe`` below. Already have Twinly? Open it and press **Update** in Settings."), '',
                     'Windows may say "Windows protected your PC" because the app isn''t digitally signed: click **More info → Run anyway**.')
           ($body + $foot) -join "`n" | Set-Content release-notes.md -Encoding utf8
           Get-Content release-notes.md
