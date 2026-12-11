@@ -68,7 +68,7 @@ namespace Twinly
 
             Api.DetectGpu();
             _ = Api.CheckForUpdate();
-            var upd = new Timer { Interval = 3 * 60 * 60 * 1000 };
+            var upd = new Timer { Interval = 30 * 60 * 1000 };
             upd.Tick += async (s, e) =>
             {
                 var before = Api.UpdateVersion;
@@ -194,7 +194,7 @@ namespace Twinly
                     {
                         ["found"] = rx.Exe != null,
                         ["supports"] = new Dictionary<string, object> { ["pin"] = rx.SupportsPin, ["mp4"] = Recorder.Ffmpeg != null },
-                        ["gpu"] = Api.Gpu, ["version"] = rx.Version, ["update"] = Api.UpdateVersion, ["remote"] = rx.Remote,
+                        ["gpu"] = Api.Gpu, ["version"] = rx.Version, ["app"] = typeof(Api).Assembly.GetName().Version.ToString(3), ["update"] = Api.UpdateVersion, ["remote"] = rx.Remote,
                         ["recording"] = recorder.Recording, ["saving"] = recorder.Saving, ["recError"] = recorder.Error,
                         ["updating"] = Api.UpdateProgress, ["updateError"] = Api.UpdateError
                     });
@@ -228,6 +228,9 @@ namespace Twinly
                 case "update":
                     if (Api.UpdateProgress < 0) _ = InstallUpdate();
                     return Api.Ok();
+                case "checkupdate":
+                    Task.Run(() => Api.CheckForUpdate()).Wait(20000);   // off the UI thread: no deadlock
+                    return Api.Ok("update", Api.UpdateVersion);
                 default:
                     return Api.Fail("unknown");
             }

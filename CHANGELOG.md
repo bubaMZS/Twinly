@@ -1,5 +1,14 @@
 # What's new in Twinly
 
+## 1.2.1
+
+### ✨ New
+- **New app icon.** Two iPhones side by side: your phone and its twin on the PC.
+- **Check for updates** button in Settings, with the version you have installed.
+
+### 🛠 Improved
+- Twinly looks for new versions every 30 minutes, not only when it starts.
+
 ## 1.2.0
 
 **Recording is here, and Twinly now always knows when your iPhone is connected.**
