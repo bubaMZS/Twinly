@@ -30,33 +30,42 @@ jobs:
           Copy-Item ui dist/app/ui -Recurse
           Get-ChildItem dist/app | Format-Table Name, Length
 
-      - name: Get the UxPlay engine (uxplay-windows 1.72.1-3, contains uxplay.exe)
+      - name: Install UxPlay engine (uxplay-windows 1.72.1-3, contains uxplay.exe)
         timeout-minutes: 8
         shell: pwsh
         run: |
+          function Log($m) { $l = "$(Get-Date -f T) $m"; Add-Content C:\uxlog.txt $l; [Console]::WriteLine($l); [Console]::Out.Flush() }
           $url = 'https://github.com/leapbtw/uxplay-windows/releases/download/1.72.1-3/uxplay-windows-installer-v1.72.1-3.exe'
-          Write-Host "$(Get-Date -f T) downloading"
-          curl.exe -fL --retry 3 --max-time 300 -o uxw.exe $url
+          curl.exe -sfL --retry 3 --max-time 300 -o C:\uxw.exe $url
           if ($LASTEXITCODE) { throw "download failed ($LASTEXITCODE)" }
-          Write-Host "$(Get-Date -f T) downloaded $((Get-Item uxw.exe).Length) bytes, installing"
-          # run the installer, waiting only for the setup process itself (it starts a tray app that never exits)
-          $si = New-Object System.Diagnostics.ProcessStartInfo (Resolve-Path .\uxw.exe).Path, '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /NOICONS /SP- /CURRENTUSER /DIR=C:\uxw /LOG=C:\uxw-setup.log'
-          $si.UseShellExecute = $false
-          $p = [System.Diagnostics.Process]::Start($si)
-          Write-Host "$(Get-Date -f T) setup started, pid $($p.Id)"
-          # its last steps (extra runtimes, tray app) can hang on a runner: stop once uxplay.exe is in place and stable
-          for ($i = 0; $i -lt 60 -and -not $p.HasExited; $i++) {
+          Log "downloaded $((Get-Item C:\uxw.exe).Length) bytes"
+          # fully detached start (no inherited handles): the installer ends by launching a tray app that never exits
+          $r = Invoke-CimMethod Win32_Process -MethodName Create -Arguments @{ CommandLine = 'C:\uxw.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /NOICONS /SP- /DIR=C:\uxw /LOG=C:\uxw-setup.log' }
+          Log "setup started: rc=$($r.ReturnValue) pid=$($r.ProcessId)"
+          for ($i = 0; $i -lt 50; $i++) {
             Start-Sleep 5
-            Write-Host "$(Get-Date -f T) waiting, files: $((Get-ChildItem C:\uxw -Recurse -File -ErrorAction SilentlyContinue).Count)"
-            if ($i -ge 6 -and (Get-ChildItem C:\uxw -Recurse -Filter uxplay.exe -ErrorAction SilentlyContinue)) { Start-Sleep 20; break }
+            $alive = [bool](Get-Process -Id $r.ProcessId -ErrorAction SilentlyContinue)
+            $found = Get-ChildItem C:\uxw -Recurse -Filter uxplay.exe -ErrorAction SilentlyContinue | Select-Object -First 1
+            Log "t=$(($i+1)*5)s setup alive=$alive uxplay.exe=$([bool]$found)"
+            if (-not $alive -or ($found -and $i -ge 8)) { break }
           }
-          if (Test-Path C:\uxw-setup.log) { Get-Content C:\uxw-setup.log -Tail 40 | Write-Host }
-          Get-CimInstance Win32_Process | Select-Object ProcessId, ParentProcessId, Name, CommandLine | Format-Table -AutoSize | Out-String -Width 300 | Write-Host
-          Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
-          Get-Process | Where-Object { $_.Name -like '*uxplay*' -or $_.Name -like 'is-*' -or $_.Name -like 'uxw*' } | Stop-Process -Force -ErrorAction SilentlyContinue
-          Get-Process | Where-Object { $_.Path -like 'C:\uxw\*' } | Stop-Process -Force -ErrorAction SilentlyContinue
+          Log 'stopping leftover processes'
+          Get-CimInstance Win32_Process | Where-Object { $_.ExecutablePath -like 'C:\uxw*' -or $_.Name -like 'is-*.tmp' } | ForEach-Object { Log "kill $($_.ProcessId) $($_.Name)"; Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+          Log 'done'
+          exit 0
+
+      - name: UxPlay setup log
+        if: always()
+        shell: pwsh
+        run: |
+          Get-Content C:\uxlog.txt -ErrorAction SilentlyContinue
+          Get-Content C:\uxw-setup.log -Tail 60 -ErrorAction SilentlyContinue
+
+      - name: Copy UxPlay engine
+        shell: pwsh
+        run: |
           $exe = Get-ChildItem C:\uxw -Recurse -Filter uxplay.exe | Select-Object -First 1
-          if (-not $exe) { Get-ChildItem C:\uxw -Recurse | Select-Object -First 80 FullName; throw 'uxplay.exe not found' }
+          if (-not $exe) { Get-ChildItem C:\uxw -Recurse -ErrorAction SilentlyContinue | Select-Object -First 80 FullName; throw 'uxplay.exe not found' }
           Write-Host "uxplay.exe: $($exe.FullName)"
           # keep the folder layout: <root>\_internal\bin\uxplay.exe (GStreamer plugins are found relative to it)
           $internal = $exe.Directory
@@ -65,6 +74,7 @@ jobs:
           New-Item -ItemType Directory dist/engine | Out-Null
           Copy-Item $internal.FullName dist/engine/ -Recurse
           Get-ChildItem dist/engine -Recurse -Filter *.exe | ForEach-Object FullName
+          "{0:N0} MB" -f ((Get-ChildItem dist/engine -Recurse -File | Measure-Object Length -Sum).Sum / 1MB)
 
       - name: Get the WebView2 bootstrapper
         shell: pwsh
