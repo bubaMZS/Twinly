@@ -1,5 +1,10 @@
 # What's new in Twinly
 
+## 1.2.2
+
+### 🐞 Fixed
+- A dark band appeared at the bottom of the window when it was maximized or made taller. Twinly now fills the whole window at any size.
+
 ## 1.2.1
 
 ### ✨ New
