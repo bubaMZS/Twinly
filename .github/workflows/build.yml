@@ -93,6 +93,34 @@ jobs:
           Get-ChildItem dist/engine -Recurse -Filter *.exe | ForEach-Object FullName
           "{0:N0} MB" -f ((Get-ChildItem dist/engine -Recurse -File | Measure-Object Length -Sum).Sum / 1MB)
 
+      - name: Get FFmpeg (screen recording)
+        shell: pwsh
+        run: |
+          curl.exe -sfL --retry 3 -o ffmpeg.zip https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip
+          if ($LASTEXITCODE) { throw "ffmpeg download failed" }
+          Expand-Archive ffmpeg.zip C:\ffx
+          $exe = Get-ChildItem C:\ffx -Recurse -Filter ffmpeg.exe | Select-Object -First 1
+          New-Item -ItemType Directory dist/app/ffmpeg | Out-Null
+          Copy-Item $exe.FullName dist/app/ffmpeg/
+          Copy-Item (Join-Path $exe.Directory.Parent.FullName 'LICENSE') dist/app/ffmpeg/LICENSE.txt -ErrorAction SilentlyContinue
+          & dist/app/ffmpeg/ffmpeg.exe -hide_banner -version | Select-Object -First 1
+          & dist/app/ffmpeg/ffmpeg.exe -hide_banner -encoders 2>$null | Select-String 'h264_amf|h264_nvenc|h264_qsv|libx264'
+          exit 0
+
+      - name: Release notes
+        shell: pwsh
+        run: |
+          # the section of CHANGELOG.md for this version becomes the release text
+          $lines = Get-Content CHANGELOG.md
+          $start = ($lines | Select-String "^## $([regex]::Escape($env:VERSION))\b" | Select-Object -First 1).LineNumber
+          if (-not $start) { "Twinly $env:VERSION" | Set-Content release-notes.md; exit 0 }
+          $body = @()
+          for ($i = $start; $i -lt $lines.Count -and $lines[$i] -notmatch '^## '; $i++) { $body += $lines[$i] }
+          $foot = @('', '---', '', '**Download:** `Twinly-Setup-' + $env:VERSION + '.exe` below. Already have Twinly? Open it and press **Update** in Settings.', '',
+                    'Windows may say "Windows protected your PC" because the app isn''t digitally signed: click **More info → Run anyway**.')
+          ($body + $foot) -join "`n" | Set-Content release-notes.md -Encoding utf8
+          Get-Content release-notes.md
+
       - name: Get the WebView2 bootstrapper
         shell: pwsh
         run: Invoke-WebRequest 'https://go.microsoft.com/fwlink/p/?LinkId=2124703' -OutFile dist/MicrosoftEdgeWebview2Setup.exe
@@ -120,9 +148,4 @@ jobs:
           target_commitish: ${{ github.sha }}
           make_latest: true
           files: out/*.exe
-          body: |
-            **Download `Twinly-Setup-${{ env.VERSION }}.exe` below, run it, done.**
-
-            Windows may say "Windows protected your PC" because the app isn't digitally signed: click **More info → Run anyway**.
-
-            On your iPhone: Control Center → Screen Mirroring → pick your PC.
+          body_path: release-notes.md

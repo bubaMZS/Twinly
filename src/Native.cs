@@ -13,6 +13,7 @@ namespace Twinly
         [DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr h, out RECT r);
         [DllImport("user32.dll")] public static extern bool ClientToScreen(IntPtr h, ref POINT p);
         [DllImport("dwmapi.dll")] public static extern int DwmSetWindowAttribute(IntPtr h, int attr, ref int value, int size);
+        [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
         [DllImport("iphlpapi.dll", SetLastError = true)]
         static extern uint GetExtendedTcpTable(IntPtr table, ref int size, bool order, int af, int tableClass, uint reserved);
 
@@ -40,27 +41,49 @@ namespace Twinly
             catch { }
         }
 
-        /// <summary>Number of established IPv4 TCP connections owned by a process, not counting loopback.</summary>
-        public static int EstablishedConnections(int pid)
+        /// <summary>
+        /// Remote addresses of the established TCP connections owned by a process (IPv4 and IPv6), loopback excluded.
+        /// iPhones often connect over IPv6, so both tables are read.
+        /// </summary>
+        public static List<string> RemoteAddresses(int pid)
+        {
+            var list = new List<string>();
+            // IPv4: MIB_TCPROW_OWNER_PID = state, localAddr, localPort, remoteAddr, remotePort, pid (6 x 4 bytes)
+            foreach (var row in Rows(2, 24))
+            {
+                if (BitConverter.ToInt32(row, 20) != pid || BitConverter.ToInt32(row, 0) != 5) continue; // 5 = ESTABLISHED
+                if (row[12] == 127) continue;
+                list.Add(new IPAddress(new[] { row[12], row[13], row[14], row[15] }).ToString());
+            }
+            // IPv6: MIB_TCP6ROW_OWNER_PID = localAddr[16], localScope, localPort, remoteAddr[16], remoteScope, remotePort, state, pid
+            foreach (var row in Rows(23, 56))
+            {
+                if (BitConverter.ToInt32(row, 52) != pid || BitConverter.ToInt32(row, 48) != 5) continue;
+                var bytes = new byte[16]; Array.Copy(row, 24, bytes, 0, 16);
+                var ip = new IPAddress(bytes);
+                if (IPAddress.IsLoopback(ip) || (ip.IsIPv4MappedToIPv6 && IPAddress.IsLoopback(ip.MapToIPv4()))) continue;
+                list.Add(ip.IsIPv4MappedToIPv6 ? ip.MapToIPv4().ToString() : ip.ToString());
+            }
+            return list;
+        }
+
+        static IEnumerable<byte[]> Rows(int family, int rowSize)
         {
             int size = 0;
-            GetExtendedTcpTable(IntPtr.Zero, ref size, false, 2, 5, 0); // AF_INET, TCP_TABLE_OWNER_PID_ALL
+            GetExtendedTcpTable(IntPtr.Zero, ref size, false, family, 5, 0); // TCP_TABLE_OWNER_PID_ALL
+            if (size <= 0) yield break;
             IntPtr buf = Marshal.AllocHGlobal(size);
             try
             {
-                if (GetExtendedTcpTable(buf, ref size, false, 2, 5, 0) != 0) return 0;
+                if (GetExtendedTcpTable(buf, ref size, false, family, 5, 0) != 0) yield break;
                 int n = Marshal.ReadInt32(buf);
-                int rowSize = Marshal.SizeOf(typeof(TcpRow));
-                IntPtr p = buf + 4;
-                int count = 0;
-                for (int i = 0; i < n; i++, p += rowSize)
+                // rows start after the 4-byte count, aligned to 4
+                for (int i = 0; i < n; i++)
                 {
-                    var r = (TcpRow)Marshal.PtrToStructure(p, typeof(TcpRow));
-                    if (r.owningPid != pid || r.state != 5) continue; // 5 = ESTABLISHED
-                    if ((r.remoteAddr & 0xFF) == 127) continue;        // loopback
-                    count++;
+                    var row = new byte[rowSize];
+                    Marshal.Copy(buf + 4 + i * rowSize, row, 0, rowSize);
+                    yield return row;
                 }
-                return count;
             }
             finally { Marshal.FreeHGlobal(buf); }
         }

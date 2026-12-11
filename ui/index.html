@@ -21,7 +21,13 @@ input{user-select:text}
 <body>
 <div id="stage"><div id="app"></div></div>
 <script>
-(function(){var st=document.getElementById('stage');function fit(){var k=Math.min(innerWidth/1280,innerHeight/800);st.style.transform='translate(-50%,-50%) scale('+k+')';document.body.style.background=k<1?'#000':'';}addEventListener('resize',fit);fit();})();
+(function(){var st=document.getElementById('stage');function fit(){
+  // scale by the tighter side, then grow the stage to fill the other side: no black bars at any window shape
+  var k=Math.min(innerWidth/1280,innerHeight/800);var w=Math.round(innerWidth/k),h=Math.round(innerHeight/k);
+  window.SW=w;window.SH=h;st.style.width=w+'px';st.style.height=h+'px';
+  st.style.transform='translate(-50%,-50%) scale('+k+')';
+  window.dispatchEvent(new Event('stage'));}
+  addEventListener('resize',fit);fit();})();
 </script>
 <script src="vendor/standalone.umd.js"></script>
 <script src="i18n.js"></script>

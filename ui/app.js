@@ -1,3 +1,6 @@
+// Music volume follows how loud it sounds, not a straight line: the slider spans 40 dB, so the low end stays usable
+// even with headphone "loudness" boost on, while the top end still reaches full volume.
+const musicGain = (v) => v <= 0 ? 0 : Math.pow(10, (-40 * (1 - Math.min(100, v) / 100)) / 20);
 const { html, Component, render } = htmPreact;
 
 class App extends Component {
@@ -6,15 +9,15 @@ class App extends Component {
     this.state = { page:'home', navOpen:false, power:'off', holding:false, burst:false, secs:0, rec:false, recSecs:0, recs:[], flash:false, toast:'', toastKey:0, santaTalk:false,
       res:'1080p', fps:60, rx:{ full:true, audio:true, lowlat:true, overlay:true }, dev:{ pin:false, notify:true }, name:'Twinly-PC', lang:'en', recAuto:false, pinCode:'', srv:{ found:true, supports:{ pin:true, mp4:false }, gpu:'', version:'' }, files:[], diagRes:[],
       theme: p.initTheme ?? 'dark', accent:'arancio', xmas: p.initXmas ?? true, snow:true, anim:true, plx:50,
-      sys:{ sound:true, santaVoice:true, boot:false, tray:true }, vol:60, diagStep:-1, mPlay:false, track:0, mVol:45, mPos:0, mDur:0 };
+      sys:{ sound:true, santaVoice:true, boot:false, tray:true }, vol:60, diagStep:-1, mPlay:false, track:0, mVol:60, mPos:0, mDur:0 };
     this.el = {}; this.mx = 0; this.my = 0; this.cx = 0; this.cy = 0; this.t = 0; this.last = 0;
     const reg = (k) => (node) => { this.el[k] = node; };
     this.R = { cv: reg('cv'), card: reg('card'), phone: reg('phone'), side: reg('side'), stats: reg('stats'), orn1: reg('orn1'), orn2: reg('orn2'), fill: reg('fill'), santa: reg('santa'), sl: reg('sl'), m0: reg('m0'), m1: reg('m1'), m2: reg('m2'), disc: reg('disc'), eq0: reg('eq0'), eq1: reg('eq1'), eq2: reg('eq2'), eq3: reg('eq3') };
     this.tracks = [{ title:'Jazz Christmas Theme', artist:'mickeyscat' }, { title:'Christmas Music', artist:'tatamusic' }, { title:'Christmas', artist:'Tunetank' }];
     this.disc = 0;
     const r = (a, b) => a + Math.random() * (b - a);
-    this.flakes = Array.from({ length: 110 }, () => ({ x: r(0, 1280), y: r(0, 800), r: r(0.8, 2.8), v: r(0.35, 1.3), f: r(0.4, 1.4), ph: r(0, 6.28), z: r(0.3, 1.2), a: r(0.45, 0.95) }));
-    this.big = Array.from({ length: 10 }, () => ({ x: r(0, 1280), y: r(0, 800), r: r(7, 16), v: r(0.5, 1.1), ph: r(0, 6.28), rot: r(0, 6.28), rs: r(-0.6, 0.6), a: r(0.18, 0.4) }));
+    this.flakes = Array.from({ length: 110 }, () => ({ x: r(0, window.SW || 1280), y: r(0, window.SH || 800), r: r(0.8, 2.8), v: r(0.35, 1.3), f: r(0.4, 1.4), ph: r(0, 6.28), z: r(0.3, 1.2), a: r(0.45, 0.95) }));
+    this.big = Array.from({ length: 10 }, () => ({ x: r(0, window.SW || 1280), y: r(0, window.SH || 800), r: r(7, 16), v: r(0.5, 1.1), ph: r(0, 6.28), rot: r(0, 6.28), rs: r(-0.6, 0.6), a: r(0.18, 0.4) }));
     const cols = ['#FF4D4D','#FFC94D','#3DDC84','#6FD3FF'];
     this.bulbs = [];
     for (let x = 18, i = 0; x < 1270; x += 30, i++) {
@@ -42,6 +45,8 @@ class App extends Component {
       if (r.srv && r.srv.update && !this.updShown) { this.updShown = true; this.say(this.tr('Aggiornamento disponibile: {x}', r.srv.update)); }
       if (r.srv && r.srv.updateError && r.srv.updateError !== this.updErr) { this.updErr = r.srv.updateError; this.say(this.tr(r.srv.updateError)); }
       if (r.srv && !r.srv.updateError) this.updErr = '';
+      if (r.srv && s.srv && s.srv.saving && !r.srv.saving && !r.srv.recError) this.say(this.tr('Registrazione salvata in Video › Twinly'));
+      if (r.srv && r.srv.recError && r.srv.recError !== this.recErr) { this.recErr = r.srv.recError; this.say(this.tr(r.srv.recError)); }
       if (was === 'starting' && P === 'off' && Date.now() - (this.startAt || 0) < 4000) { this.setState(upd); return; }
       if (P !== was) {
         upd.power = P;
@@ -54,6 +59,7 @@ class App extends Component {
     });
   }
   componentDidMount() {
+    window.addEventListener('stage', () => this.forceUpdate());
     this.api('config').then((c) => {
       if (c && c.ok !== false && c.config) { const k = c.config, s = this.state, pick = {}; Object.keys(this.persisted()).forEach((key) => { if (k[key] !== undefined && k[key] !== null) pick[key] = (s[key] && typeof s[key] === 'object' && !Array.isArray(s[key])) ? { ...s[key], ...k[key] } : k[key]; }); this.setState(pick); }
       setTimeout(() => { this.savedJ = JSON.stringify(this.persisted()); this.loaded = true; }, 0);
@@ -90,7 +96,7 @@ class App extends Component {
     for (let i = 0; i < 4; i++) { const b = E['eq' + i]; if (b) b.style.height = (this.state.mPlay ? 3 + Math.abs(Math.sin(now / 1000 * (5 + i * 1.7) + i)) * 7 : 3).toFixed(1) + 'px'; }
     if (this.santaJump) this.santaJump = Math.max(0, this.santaJump - dt * 40);
     if (this.holdStart != null && E.fill) {
-      const pr = Math.min(1, (now - this.holdStart) / 1500);
+      const pr = Math.min(1, (now - this.holdStart) / 1000);
       E.fill.style.transition = 'none'; E.fill.style.width = (pr * 100).toFixed(1) + '%';
       if (pr >= 1) this.holdDone();
     }
@@ -105,7 +111,7 @@ class App extends Component {
   }
   draw(t, dt, cx, cy) {
     const cv = this.el.cv; if (!cv || !this.T) return;
-    const ctx = cv.getContext('2d'), W = 1280, H = 800, T = this.T, s = this.state;
+    const ctx = cv.getContext('2d'), W = cv.width, H = cv.height, T = this.T, s = this.state;
     ctx.clearRect(0, 0, W, H);
     ctx.globalCompositeOperation = T.dark ? 'lighter' : 'source-over';
     const px = -cx * 40, py = -cy * 28;
@@ -172,8 +178,8 @@ class App extends Component {
   startHoldTone() {
     if (!this.state.sys.sound) return; const a = this.ac(); if (!a) return;
     const o = a.createOscillator(), v = a.createGain(), t0 = a.currentTime;
-    o.type = 'sawtooth'; o.frequency.setValueAtTime(180, t0); o.frequency.exponentialRampToValueAtTime(720, t0 + 1.5);
-    const fl = a.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.setValueAtTime(600, t0); fl.frequency.exponentialRampToValueAtTime(3000, t0 + 1.5);
+    o.type = 'sawtooth'; o.frequency.setValueAtTime(180, t0); o.frequency.exponentialRampToValueAtTime(720, t0 + 1.0);
+    const fl = a.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.setValueAtTime(600, t0); fl.frequency.exponentialRampToValueAtTime(3000, t0 + 1.0);
     v.gain.setValueAtTime(0.0001, t0); v.gain.exponentialRampToValueAtTime(0.05 * this.state.vol / 100 + 0.0002, t0 + 0.15);
     o.connect(fl).connect(v).connect(a.destination); o.start(); this.hold = { o, v };
   }
@@ -223,18 +229,18 @@ class App extends Component {
     if (!a || !st.sys.santaVoice || !st.sys.sound) { this.sfx('tap'); return; }
     try { a.currentTime = 0; a.volume = Math.min(1, st.vol / 100); a.play().catch(() => {}); } catch (e) {}
     const m = this.el['m' + st.track];
-    if (m && st.mPlay) { m.volume = st.mVol / 100 * 0.3; this.later(() => { if (this.el['m' + this.state.track]) this.el['m' + this.state.track].volume = this.state.mVol / 100; }, 2600); }
+    if (m && st.mPlay) { m.volume = musicGain(st.mVol) * 0.3; this.later(() => { if (this.el['m' + this.state.track]) this.el['m' + this.state.track].volume = musicGain(this.state.mVol); }, 2600); }
   }
   mToggle() {
     const s = this.state, m = this.el['m' + s.track]; if (!m) return;
     if (s.mPlay) { m.pause(); this.setState({ mPlay:false }); }
-    else { m.volume = s.mVol / 100; m.play().then(() => this.setState({ mPlay:true, mDur: m.duration || 0 })).catch(() => this.say(this.tr('Il browser ha bloccato l\'audio: riprova'))); }
+    else { m.volume = musicGain(s.mVol); m.play().then(() => this.setState({ mPlay:true, mDur: m.duration || 0 })).catch(() => this.say(this.tr('Il browser ha bloccato l\'audio: riprova'))); }
   }
   mGo(i, autoplay) {
     const s = this.state, cur = this.el['m' + s.track];
     if (cur) { cur.pause(); cur.currentTime = 0; }
     const m = this.el['m' + i]; this.setState({ track:i, mPos:0, mDur: (m && m.duration) || 0 });
-    if (m && autoplay) { m.currentTime = 0; m.volume = s.mVol / 100; m.play().then(() => this.setState({ mPlay:true })).catch(() => this.setState({ mPlay:false })); }
+    if (m && autoplay) { m.currentTime = 0; m.volume = musicGain(s.mVol); m.play().then(() => this.setState({ mPlay:true })).catch(() => this.setState({ mPlay:false })); }
   }
   mStop() { const m = this.el['m' + this.state.track]; if (m) m.pause(); this.setState({ mPlay:false }); }
   runDiag() {
@@ -314,7 +320,7 @@ class App extends Component {
       santaClick: () => this.santa(), santaTalk: s.santaTalk,
       pageTitle: titles[s.page][0], pageSub: titles[s.page][1],
       pgHome: s.page === 'home', pgDev: s.page === 'dev', pgRec: s.page === 'rec', pgDiag: s.page === 'diag', pgSet: s.page === 'set',
-      rec: live && s.recAuto, recTime: this.fmt(s.secs),
+      rec: live && (s.recAuto || s.srv.recording), recTime: this.fmt(s.secs),
       dot: live ? T.ok : active ? (dark ? '#FFC94D' : '#B07A00') : (dark ? '#8A8178' : '#8A8178'),
       statusText: live ? this.tr('iPhone connesso') : P === 'listening' ? this.tr('In ascolto') : P === 'starting' ? this.tr('Avvio…') : this.tr('Spento'),
       eyebrow: live ? this.tr('Mirroring attivo') : active ? this.tr('In attesa dell\'iPhone') : (s.xmas ? this.tr('Buone feste · ricevitore spento') : this.tr('Ricevitore spento')),
@@ -326,7 +332,7 @@ class App extends Component {
       holdKeyUp: (e) => { if (e.key === ' ' || e.key === 'Enter') this.holdEnd(); },
       btnClick: () => { if (active) this.stopAll(); },
       btnLabel: P === 'starting' ? this.tr('Avvio in corso…') : active ? this.tr('Interrompi') : s.holding ? this.tr('Continua a tenere…') : this.tr('Avvia ricevitore'),
-      btnHint: active ? this.tr('Un clic per fermare') : this.tr('Tieni premuto 1,5 secondi'),
+      btnHint: active ? this.tr('Un clic per fermare') : this.tr('Tieni premuto 1 secondo'),
       btnBg: active ? T.segOn : A.grad, btnFg: active ? T.segOnFg : A.fg,
       btnScale: s.holding ? 0.96 : s.burst ? 1.06 : 1, btnShine: P === 'off' && !s.holding, burst: s.burst, starting: P === 'starting',
       radar: active, isLive: live, notLive: !live,
@@ -395,15 +401,15 @@ class App extends Component {
       mNext: () => { this.sfx('nav'); this.mGo((s.track + 1) % 3, s.mPlay); },
       mEnded: () => this.mGo((this.state.track + 1) % 3, true),
       mVol: s.mVol, mVolIcon: s.mVol === 0 ? 'M11 5L6 9H3v6h3l5 4zM22 9l-6 6M16 9l6 6' : 'M11 5L6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13',
-      mVolChange: (e) => { const v = Number(e.target.value); [0,1,2].forEach((i) => { const m = this.el['m' + i]; if (m) m.volume = v / 100; }); this.setState({ mVol:v }); }
+      mVolChange: (e) => { const v = Number(e.target.value); [0,1,2].forEach((i) => { const m = this.el['m' + i]; if (m) m.volume = musicGain(v); }); this.setState({ mVol:v }); }
     };
   }
 
   render() {
     const V = this.renderVals();
     const { openVideos, nameVal, nameInput, A, R, T, btnBg, btnClick, btnFg, btnHint, btnLabel, btnScale, btnShine, bulbs, burst, checks, devToggles, diagBtn, dot, eyebrow, flash, fpsOptions, goSettings, headline, heroText, holdDown, holdKey, holdKeyUp, holdUp, isLive, lookToggles, mArtist, mEnded, mNext, mPct, mPlayIcon, mPlayLabel, mTime, mTitle, mToggle, mVol, mVolChange, mVolIcon, menuIcon, navItems, navLabelOp, navOpenStr, navW, navY, notLive, onLeave, onMove, pageSub, pageTitle, pgDev, pgDiag, pgHome, pgRec, pgSet, phoneGlow, phoneGlowOp, pinOn, plxChange, plxStops, plxVal, quick, radar, rec, recBtnBg, recEmpty, recHint, recLabel, recList, recOp, recShape, recTime, recToggle, resOptions, rootClass, runDiag, rxToggles, santaClick, santaTalk, sessColor, sessSub, sessTime, sessTitle, setBg, setBorder, setCur, setFg, starting, statCols, stats, statusText, stopNow, swatchNote, swatches, sysToggles, testSound, themeOptions, tips, toast, toastOn, toggleNav, volChange, volVal, wire, xmas } = V;
-    return html`<div class=${rootClass} onMouseMove=${onMove} onMouseLeave=${onLeave} style="width:1280px;height:800px;position:relative;overflow:hidden;background:${T.bg};font-family:Inter,sans-serif;color:${T.text};transition:background .5s,color .5s">
-  <canvas ref=${R.cv} width="1280" height="800" aria-hidden="true" style="position:absolute;inset:0;width:1280px;height:800px;pointer-events:none"></canvas>
+    return html`<div class=${rootClass} onMouseMove=${onMove} onMouseLeave=${onLeave} style="width:100%;height:100%;position:relative;overflow:hidden;background:${T.bg};font-family:Inter,sans-serif;color:${T.text};transition:background .5s,color .5s">
+  <canvas ref=${R.cv} width=${window.SW || 1280} height=${window.SH || 800} aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none"></canvas>
   <audio ref=${R.sl} src="audio/santa-laugh.mp3" preload="auto"></audio>
   <audio ref=${R.m0} src="audio/jazz-christmas.mp3" preload="metadata" onEnded=${mEnded}></audio>
   <audio ref=${R.m1} src="audio/christmas-music.mp3" preload="metadata" onEnded=${mEnded}></audio>
@@ -592,7 +598,7 @@ class App extends Component {
             ${isLive ? html`
               <div style="display:flex;align-items:center;gap:14px;padding:14px;border-radius:18px;background:${T.well};border:1px solid ${T.border}">
                 <div style="width:44px;height:44px;border-radius:14px;background:${A.grad};display:flex;align-items:center;justify-content:center;color:${A.ink}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2.5"/></svg></div>
-                <div style="flex:1"><div style="font:600 15px Sora,sans-serif">iPhone</div><div style="font-size:13px;color:${T.sub}">${this.tr('Connesso ora')} · ${sessTime}</div></div>
+                <div style="flex:1"><div style="font:600 15px Sora,sans-serif">iPhone</div><div style="font-size:13px;color:${T.sub}">${this.tr('Connesso ora')} · ${sessTime}${this.state.srv.remote ? ' · ' + this.state.srv.remote : ''}</div></div>
                 <button onClick=${stopNow} class="pop" style="height:38px;padding:0 16px;border-radius:999px;border:1px solid ${T.border};background:${T.chip};color:${T.text};font:500 13px Inter,sans-serif;cursor:pointer">${this.tr('Disconnetti')}</button>
               </div>
             ` : null}
@@ -772,10 +778,10 @@ class App extends Component {
   </div>
 
   ${xmas ? html`
-    <div aria-hidden="true" style="position:absolute;left:0;top:0;width:1280px;height:120px;pointer-events:none;z-index:4">
-      <svg width="1280" height="120" viewBox="0 0 1280 120" style="position:absolute;left:0;top:0"><path d=${wire} stroke=${T.wire} stroke-width="1.5" fill="none"/></svg>
+    <div aria-hidden="true" style="position:absolute;left:0;top:0;width:100%;height:120px;pointer-events:none;z-index:4">
+      <svg width="100%" height="120" viewBox="0 0 1280 120" preserveAspectRatio="none" style="position:absolute;left:0;top:0"><path d=${wire} stroke=${T.wire} stroke-width="1.5" fill="none" vector-effect="non-scaling-stroke"/></svg>
       ${(bulbs).map((b) => html`
-        <div style="position:absolute;left:${b.x}px;top:${b.y}px;width:8px;height:11px;border-radius:50% 50% 45% 45%;background:${b.c};box-shadow:0 0 10px 2px ${b.c};animation:twinkle ${b.d}s ease-in-out ${b.delay}s infinite"></div>
+        <div style="position:absolute;left:${b.x * (window.SW || 1280) / 1280}px;top:${b.y}px;width:8px;height:11px;border-radius:50% 50% 45% 45%;background:${b.c};box-shadow:0 0 10px 2px ${b.c};animation:twinkle ${b.d}s ease-in-out ${b.delay}s infinite"></div>
       `)}
     </div>
   ` : null}

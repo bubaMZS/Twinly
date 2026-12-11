@@ -22,6 +22,8 @@ namespace Twinly
         readonly Timer timer = new Timer { Interval = 500 };
         readonly Receiver rx = new Receiver();
         Overlay overlay;
+        readonly Recorder recorder = new Recorder();
+        bool? recOverride;   // record button on the on-screen controls: overrides "record sessions" for this session only
         readonly JavaScriptSerializer json = new JavaScriptSerializer();
         Settings settings = Settings.Load();
         readonly bool autostart;
@@ -53,7 +55,16 @@ namespace Twinly
 
             timer.Tick += (s, e) => rx.Tick(() => { if (settings.Notify) Balloon(Strings.T("live"), ToolTipIcon.Info); });
             timer.Start();
-            overlay = new Overlay(rx, () => settings.Overlay, () => ShowApp());
+            overlay = new Overlay(rx, () => settings.Overlay, () => ShowApp(), () => recorder.Recording, () => recOverride = !recorder.Recording);
+            var recTimer = new Timer { Interval = 1000 };
+            recTimer.Tick += (s, e) =>
+            {
+                bool live = rx.Power == "live";
+                if (!live) recOverride = null;
+                recorder.Sync(live && (recOverride ?? settings.RecAuto), rx.Window, rx.Pid);
+            };
+            recTimer.Start();
+            Recorder.Warm();
 
             Api.DetectGpu();
             _ = Api.CheckForUpdate();
@@ -182,8 +193,9 @@ namespace Twinly
                     return Api.Ok("power", rx.Power, "error", rx.Error, "files", Api.Files(), "srv", new Dictionary<string, object>
                     {
                         ["found"] = rx.Exe != null,
-                        ["supports"] = new Dictionary<string, object> { ["pin"] = rx.SupportsPin, ["mp4"] = rx.SupportsMp4 },
-                        ["gpu"] = Api.Gpu, ["version"] = rx.Version, ["update"] = Api.UpdateVersion,
+                        ["supports"] = new Dictionary<string, object> { ["pin"] = rx.SupportsPin, ["mp4"] = Recorder.Ffmpeg != null },
+                        ["gpu"] = Api.Gpu, ["version"] = rx.Version, ["update"] = Api.UpdateVersion, ["remote"] = rx.Remote,
+                        ["recording"] = recorder.Recording, ["saving"] = recorder.Saving, ["recError"] = recorder.Error,
                         ["updating"] = Api.UpdateProgress, ["updateError"] = Api.UpdateError
                     });
                 case "config":
@@ -295,6 +307,7 @@ namespace Twinly
         {
             quitting = true;
             try { overlay?.Close(); } catch { }
+            try { recorder.Shutdown(); } catch { }
             rx.Stop();
             tray.Visible = false;
             Application.Exit();

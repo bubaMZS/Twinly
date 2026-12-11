@@ -18,7 +18,8 @@ namespace Twinly
     {
         readonly Receiver rx;
         readonly Func<bool> enabled;
-        readonly Action openApp;
+        readonly Action openApp, toggleRec;
+        readonly Func<bool> recording;
         readonly Timer tick = new Timer { Interval = 40 };
 
         class Item { public string Key; public Rectangle R; }
@@ -40,9 +41,9 @@ namespace Twinly
 
         static readonly Color Accent = Color.FromArgb(255, 122, 47);
 
-        public Overlay(Receiver rx, Func<bool> enabled, Action openApp)
+        public Overlay(Receiver rx, Func<bool> enabled, Action openApp, Func<bool> recording, Action toggleRec)
         {
-            this.rx = rx; this.enabled = enabled; this.openApp = openApp;
+            this.rx = rx; this.enabled = enabled; this.openApp = openApp; this.recording = recording; this.toggleRec = toggleRec;
             FormBorderStyle = FormBorderStyle.None;
             ShowInTaskbar = false;
             StartPosition = FormStartPosition.Manual;
@@ -52,6 +53,12 @@ namespace Twinly
         }
 
         protected override bool ShowWithoutActivation => true;
+
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e);
+            try { W.SetWindowDisplayAffinity(Handle, 0x11); } catch { }   // WDA_EXCLUDEFROMCAPTURE: never in recordings
+        }
 
         protected override CreateParams CreateParams
         {
@@ -128,6 +135,7 @@ namespace Twinly
             sliderR = new Rectangle(x, y, b, u(110)); items.Add(new Item { Key = "vol", R = sliderR }); y += sliderR.Height + gap;
             Add("mute", x, y, b); y += b + gap * 2;
             Add("shot", x, y, b); y += b + gap;
+            Add("rec", x, y, b); y += b + gap;
             Add("pin", x, y, b); y += b + gap;
             Add("full", x, y, b); y += b + gap * 2;
             Add("disc", x, y, b); y += b + u(12);
@@ -140,7 +148,7 @@ namespace Twinly
         void Render(Point at)
         {
             int w = tipW + panelW, h = panelH;
-            var key = string.Join("|", at, alpha, hover, pressed, volume.ToString("0.00"), muted, hasAudio, Pinned(), Full(), Elapsed(), savedAt > DateTime.Now.AddSeconds(-2), scale);
+            var key = string.Join("|", at, alpha, hover, pressed, volume.ToString("0.00"), muted, hasAudio, Pinned(), Full(), recording(), Elapsed(), savedAt > DateTime.Now.AddSeconds(-2), scale);
             if (key == lastFrameKey) return;
             lastFrameKey = key;
             using (var bmp = new Bitmap(w, h, System.Drawing.Imaging.PixelFormat.Format32bppArgb))
@@ -183,7 +191,8 @@ namespace Twinly
                 if (it.Key == "vol") { DrawSlider(g, it.R); continue; }
                 bool hot = hover == it.Key, down = pressed == it.Key;
                 bool on = (it.Key == "pin" && Pinned()) || (it.Key == "full" && Full()) || (it.Key == "mute" && muted);
-                Color fill = it.Key == "disc" ? Color.FromArgb(hot ? 255 : 220, 229, 57, 53)
+                bool recOn = it.Key == "rec" && recording();
+                Color fill = it.Key == "disc" || recOn ? Color.FromArgb(hot ? 255 : 220, 229, 57, 53)
                            : on ? Color.FromArgb(hot ? 255 : 225, Accent)
                            : Color.FromArgb(hot ? 46 : 18, 255, 255, 255);
                 var rc = it.R; if (down) rc.Inflate(-(int)scale, -(int)scale);
@@ -240,6 +249,7 @@ namespace Twinly
                 case "pin": return Strings.T(Pinned() ? "ov_unpin" : "ov_pin");
                 case "full": return Strings.T(Full() ? "ov_exitfull" : "ov_full");
                 case "disc": return Strings.T("ov_disc");
+                case "rec": return Strings.T(recording() ? "ov_recstop" : "ov_rec");
             }
             return "";
         }
@@ -280,6 +290,10 @@ namespace Twinly
                         if (!inward) { g.DrawLine(p, px, py, px + dx * a, py); g.DrawLine(p, px, py, px, py + dy * a); }
                         else { float qx = px + dx * a, qy = py + dy * a; g.DrawLine(p, qx, qy, qx - dx * a, qy); g.DrawLine(p, qx, qy, qx, qy - dy * a); }
                     }
+                    break;
+                case "rec":    // record dot / stop square
+                    if (recording()) g.FillRectangle(fill, cx - s * 0.26f, cy - s * 0.26f, s * 0.52f, s * 0.52f);
+                    else using (var red = new SolidBrush(Color.FromArgb(255, 80, 80))) g.FillEllipse(red, cx - s * 0.32f, cy - s * 0.32f, s * 0.64f, s * 0.64f);
                     break;
                 case "disc":   // power
                     g.DrawArc(p, r.X + s * 0.08f, r.Y + s * 0.12f, s * 0.84f, s * 0.84f, -55, 290);
@@ -417,6 +431,7 @@ namespace Twinly
                     case "pin": TogglePin(); break;
                     case "full": ToggleFull(); break;
                     case "disc": rx.Restart(); break;
+                    case "rec": toggleRec(); break;
                 }
             }
             catch (Exception ex) { Log.Write("overlay " + k, ex); }
@@ -447,6 +462,7 @@ namespace Twinly
             [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);
             [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
             [DllImport("user32.dll")] public static extern uint GetDpiForWindow(IntPtr h);
+            [DllImport("user32.dll")] public static extern bool SetWindowDisplayAffinity(IntPtr h, uint affinity);
             [DllImport("user32.dll")] public static extern int GetWindowLong(IntPtr h, int i);
             [DllImport("user32.dll")] public static extern int SetWindowLong(IntPtr h, int i, int v);
             [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);

@@ -70,6 +70,6 @@ namespace Twinly
         public bool Xmas => B(Get("xmas"), true);
 
         /// <summary>Settings that require restarting UxPlay when they change.</summary>
-        public string ReceiverKey => string.Join("|", Name, Res, Fps, Full, Audio, LowLatency, Pin, PinCode, RecAuto);
+        public string ReceiverKey => string.Join("|", Name, Res, Fps, Full, Audio, LowLatency, Pin, PinCode);
     }
 }

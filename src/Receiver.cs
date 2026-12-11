@@ -127,12 +127,7 @@ namespace Twinly
             if (!s.Audio) a += " -as 0";
             else { var sink = AudioSink(); if (sink != null) a += " -as " + sink; }
             if (s.Pin && SupportsPin && s.PinCode.Length > 0) a += " -pin " + s.PinCode;
-            recRun = s.RecAuto && SupportsMp4;
-            if (recRun)
-            {
-                Directory.CreateDirectory(VideoDir);
-                a += " -mp4 \"" + Path.Combine(VideoDir, "Twinly " + DateTime.Now.ToString("yyyy-MM-dd HH.mm.ss")) + "\"";
-            }
+            recRun = false;   // recording is done by Twinly's Recorder, for every engine version
             var psi = new ProcessStartInfo(Exe, a)
             {
                 UseShellExecute = false, CreateNoWindow = true,
@@ -153,7 +148,7 @@ namespace Twinly
                 proc.BeginOutputReadLine(); proc.BeginErrorReadLine();
             }
             catch { proc = null; return "Avvio di UxPlay non riuscito"; }
-            startedAt = DateTime.Now; runKey = s.ReceiverKey; Error = ""; liveHits = idleHits = 0;
+            startedAt = DateTime.Now; runKey = s.ReceiverKey; Error = ""; liveHits = idleHits = 0; sawTcp = false; Remote = "";
             SetPower("starting");
             return null;
         }
@@ -237,13 +232,36 @@ namespace Twinly
             }
             if (Power == "starting" && (DateTime.Now - startedAt).TotalSeconds > 1.5) SetPower("listening");
             if (Power == "starting") return;
-            int n = Native.EstablishedConnections(proc.Id);
-            if (n > 0) { liveHits++; idleHits = 0; } else { idleHits++; liveHits = 0; }
-            if (Power == "listening" && liveHits >= 3) { LiveSince = DateTime.Now; SetPower("live"); onLive?.Invoke(); }
-            else if (Power == "live" && idleHits >= 3) SetPower("listening");
+            // Connected = UxPlay holds a TCP connection to another device (IPv4 or IPv6; any uxplay process, in case
+            // the engine hands work to a child). The video window appearing counts too, for PCs where the table read fails.
+            var remotes = new List<string>();
+            foreach (var pid in EnginePids()) remotes.AddRange(Native.RemoteAddresses(pid));
+            if (remotes.Count > 0) sawTcp = true;
+            bool connected = remotes.Count > 0 || (!sawTcp && VideoWindowVisible());
+            if (connected) { liveHits++; idleHits = 0; Remote = remotes.FirstOrDefault() ?? Remote; } else { idleHits++; liveHits = 0; }
+            if (Power == "listening" && liveHits >= 2) { LiveSince = DateTime.Now; SetPower("live"); onLive?.Invoke(); }
+            else if (Power == "live" && idleHits >= 4) { SetPower("listening"); Remote = ""; }
         }
 
         public int Pid { get { try { return Running ? proc.Id : 0; } catch { return 0; } } }
+
+        /// <summary>Address of the connected iPhone, empty when none.</summary>
+        public string Remote { get; private set; } = "";
+        bool sawTcp;
+
+        IEnumerable<int> EnginePids()
+        {
+            var ids = new List<int>();
+            try { if (Running) ids.Add(proc.Id); } catch { }
+            foreach (var p in Process.GetProcessesByName("uxplay")) { try { if (!ids.Contains(p.Id)) ids.Add(p.Id); } catch { } finally { p.Dispose(); } }
+            return ids;
+        }
+
+        bool VideoWindowVisible()
+        {
+            var h = Window;
+            return h != IntPtr.Zero && Native.IsWindowVisible(h);
+        }
 
         /// <summary>Disconnect the iPhone but keep the receiver available.</summary>
         public void Restart()
