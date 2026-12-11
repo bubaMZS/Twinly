@@ -1,8 +1,8 @@
-// Riflesso - translations. Keys are the original Italian strings; {x} marks a value filled in at runtime.
-window.RIFLESSO_LANGS = [
+// Twinly - translations. Keys are the original Italian strings; {x} marks a value filled in at runtime.
+window.TWINLY_LANGS = [
   ['en', 'English'], ['it', 'Italiano'], ['es', 'Español'], ['fr', 'Français'], ['de', 'Deutsch'], ['pt', 'Português']
 ];
-window.RIFLESSO_I18N = {
+window.TWINLY_I18N = {
   // navigation and page titles
   'Mirroring': { en: 'Mirroring', es: 'Duplicación', fr: 'Recopie', de: 'Spiegeln', pt: 'Espelhamento' },
   'Dispositivi': { en: 'Devices', es: 'Dispositivos', fr: 'Appareils', de: 'Geräte', pt: 'Dispositivos' },
@@ -47,7 +47,7 @@ window.RIFLESSO_I18N = {
   '{x} · {y} fps · audio spento': { en: '{x} · {y} fps · audio off', es: '{x} · {y} fps · audio desactivado', fr: '{x} · {y} fps · son coupé', de: '{x} · {y} fps · Ton aus', pt: '{x} · {y} fps · áudio desligado' },
   '{x} è visibile sulla rete': { en: '{x} is visible on the network', es: '{x} es visible en la red', fr: '{x} est visible sur le réseau', de: '{x} ist im Netzwerk sichtbar', pt: '{x} está visível na rede' },
   'Avvia il ricevitore per iniziare': { en: 'Start the receiver to begin', es: 'Inicia el receptor para empezar', fr: 'Démarrez le récepteur pour commencer', de: 'Starte den Empfänger, um zu beginnen', pt: 'Inicia o recetor para começar' },
-  'UxPlay non trovato: reinstalla Riflesso': { en: 'UxPlay not found: reinstall Riflesso', es: 'UxPlay no encontrado: reinstala Riflesso', fr: 'UxPlay introuvable : réinstallez Riflesso', de: 'UxPlay nicht gefunden: Riflesso neu installieren', pt: 'UxPlay não encontrado: reinstala o Riflesso' },
+  'UxPlay non trovato: reinstalla Twinly': { en: 'UxPlay not found: reinstall Twinly', es: 'UxPlay no encontrado: reinstala Twinly', fr: 'UxPlay introuvable : réinstallez Twinly', de: 'UxPlay nicht gefunden: Twinly neu installieren', pt: 'UxPlay não encontrado: reinstala o Twinly' },
   'Registra': { en: 'Record', es: 'Grabar', fr: 'Enregistrer', de: 'Aufnehmen', pt: 'Gravar' },
   'Registrazione ON': { en: 'Recording ON', es: 'Grabación ON', fr: 'Enregistrement ON', de: 'Aufnahme AN', pt: 'Gravação ON' },
   'Screenshot': { en: 'Screenshot', es: 'Captura', fr: 'Capture', de: 'Screenshot', pt: 'Captura' },
@@ -86,7 +86,7 @@ window.RIFLESSO_I18N = {
   'Ogni sessione verrà salvata in MP4': { en: 'Every session will be saved as MP4', es: 'Cada sesión se guardará en MP4', fr: 'Chaque session sera enregistrée en MP4', de: 'Jede Sitzung wird als MP4 gespeichert', pt: 'Cada sessão será guardada em MP4' },
   'Un clic per salvare in MP4 ogni sessione': { en: 'One click to save every session as MP4', es: 'Un clic para guardar cada sesión en MP4', fr: 'Un clic pour enregistrer chaque session en MP4', de: 'Ein Klick, um jede Sitzung als MP4 zu speichern', pt: 'Um clique para guardar cada sessão em MP4' },
   'Cartella': { en: 'Folder', es: 'Carpeta', fr: 'Dossier', de: 'Ordner', pt: 'Pasta' },
-  'Video\\Riflesso': { en: 'Videos\\Riflesso', es: 'Vídeos\\Riflesso', fr: 'Vidéos\\Riflesso', de: 'Videos\\Riflesso', pt: 'Vídeos\\Riflesso' },
+  'Video\\Twinly': { en: 'Videos\\Twinly', es: 'Vídeos\\Twinly', fr: 'Vidéos\\Twinly', de: 'Videos\\Twinly', pt: 'Vídeos\\Twinly' },
   'Apri cartella': { en: 'Open folder', es: 'Abrir carpeta', fr: 'Ouvrir le dossier', de: 'Ordner öffnen', pt: 'Abrir pasta' },
   'Registrazioni e screenshot': { en: 'Recordings and screenshots', es: 'Grabaciones y capturas', fr: 'Enregistrements et captures', de: 'Aufnahmen und Screenshots', pt: 'Gravações e capturas' },
   'Ancora niente qui. Le registrazioni e gli screenshot che fai compaiono in questa lista.': { en: 'Nothing here yet. Your recordings and screenshots will show up in this list.', es: 'Aún no hay nada. Tus grabaciones y capturas aparecerán en esta lista.', fr: 'Rien pour l\'instant. Vos enregistrements et captures apparaîtront ici.', de: 'Noch nichts hier. Deine Aufnahmen und Screenshots erscheinen in dieser Liste.', pt: 'Ainda não há nada. As tuas gravações e capturas aparecem nesta lista.' },
@@ -168,7 +168,7 @@ window.RIFLESSO_I18N = {
   'UxPlay si è fermato: {x}': { en: 'UxPlay stopped: {x}', es: 'UxPlay se detuvo: {x}', fr: 'UxPlay s\'est arrêté : {x}', de: 'UxPlay wurde beendet: {x}', pt: 'O UxPlay parou: {x}' },
   'si è chiuso da solo': { en: 'it closed by itself', es: 'se cerró solo', fr: 'il s\'est fermé tout seul', de: 'es hat sich selbst beendet', pt: 'fechou sozinho' },
   'Collega prima l\'iPhone': { en: 'Connect the iPhone first', es: 'Conecta primero el iPhone', fr: 'Connectez d\'abord l\'iPhone', de: 'Verbinde zuerst das iPhone', pt: 'Liga primeiro o iPhone' },
-  'Screenshot salvato in Immagini\\Riflesso': { en: 'Screenshot saved to Pictures\\Riflesso', es: 'Captura guardada en Imágenes\\Riflesso', fr: 'Capture enregistrée dans Images\\Riflesso', de: 'Screenshot in Bilder\\Riflesso gespeichert', pt: 'Captura guardada em Imagens\\Riflesso' },
+  'Screenshot salvato in Immagini\\Twinly': { en: 'Screenshot saved to Pictures\\Twinly', es: 'Captura guardada en Imágenes\\Twinly', fr: 'Capture enregistrée dans Images\\Twinly', de: 'Screenshot in Bilder\\Twinly gespeichert', pt: 'Captura guardada em Imagens\\Twinly' },
   'Screenshot non riuscito': { en: 'Screenshot failed', es: 'No se pudo hacer la captura', fr: 'Échec de la capture', de: 'Screenshot fehlgeschlagen', pt: 'A captura falhou' },
   'Non trovo la finestra dell\'iPhone': { en: 'Can\'t find the iPhone window', es: 'No encuentro la ventana del iPhone', fr: 'Fenêtre de l\'iPhone introuvable', de: 'iPhone-Fenster nicht gefunden', pt: 'Não encontro a janela do iPhone' },
   'La finestra dell\'iPhone è ridotta a icona': { en: 'The iPhone window is minimized', es: 'La ventana del iPhone está minimizada', fr: 'La fenêtre de l\'iPhone est réduite', de: 'Das iPhone-Fenster ist minimiert', pt: 'A janela do iPhone está minimizada' },
@@ -176,13 +176,13 @@ window.RIFLESSO_I18N = {
   'Registrerò le prossime sessioni': { en: 'I\'ll record the next sessions', es: 'Grabaré las próximas sesiones', fr: 'Les prochaines sessions seront enregistrées', de: 'Die nächsten Sitzungen werden aufgenommen', pt: 'Vou gravar as próximas sessões' },
   'Riavvio il ricevitore per registrare…': { en: 'Restarting the receiver to record…', es: 'Reiniciando el receptor para grabar…', fr: 'Redémarrage du récepteur pour enregistrer…', de: 'Empfänger wird für die Aufnahme neu gestartet…', pt: 'A reiniciar o recetor para gravar…' },
   'Registrazione disattivata': { en: 'Recording off', es: 'Grabación desactivada', fr: 'Enregistrement désactivé', de: 'Aufnahme aus', pt: 'Gravação desativada' },
-  'Riflesso non risponde': { en: 'Riflesso isn\'t responding', es: 'Riflesso no responde', fr: 'Riflesso ne répond pas', de: 'Riflesso antwortet nicht', pt: 'O Riflesso não responde' },
+  'Twinly non risponde': { en: 'Twinly isn\'t responding', es: 'Twinly no responde', fr: 'Twinly ne répond pas', de: 'Twinly antwortet nicht', pt: 'O Twinly não responde' },
   'Ricevitore spento.': { en: 'Receiver off.', es: 'Receptor apagado.', fr: 'Récepteur éteint.', de: 'Empfänger aus.', pt: 'Recetor desligado.' },
   'Aggiornamento disponibile: {x}': { en: 'Update available: {x}', es: 'Actualización disponible: {x}', fr: 'Mise à jour disponible : {x}', de: 'Update verfügbar: {x}', pt: 'Atualização disponível: {x}' },
   'Scarica': { en: 'Download', es: 'Descargar', fr: 'Télécharger', de: 'Herunterladen', pt: 'Transferir' }
 };
 window.makeT = function (lang) {
-  const D = window.RIFLESSO_I18N;
+  const D = window.TWINLY_I18N;
   return function (key, x, y) {
     const e = D[key];
     let s = lang === 'it' || !e ? key : (e[lang] || e.en || key);

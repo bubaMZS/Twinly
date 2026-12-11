@@ -1,12 +1,12 @@
-# Riflesso
+# Twinly
 
 Free AirPlay receiver for Windows: mirror your iPhone or iPad screen to your PC, with no subscription and no watermark.
 
 ## Install
 
-1. Go to **[Releases](../../releases/latest)** and download `Riflesso-Setup-x.y.z.exe`.
+1. Go to **[Releases](../../releases/latest)** and download `Twinly-Setup-x.y.z.exe`.
 2. Run it. Windows may say *"Windows protected your PC"* because the app isn't digitally signed: click **More info → Run anyway**.
-3. Open Riflesso and **hold "Start receiver" for 1.5 seconds**.
+3. Open Twinly and **hold "Start receiver" for 1.5 seconds**.
 4. On your iPhone: **Control Center → Screen Mirroring →** pick your PC.
 
 The installer only adds what's missing: Microsoft Edge WebView2 and Apple Bonjour are installed only if they aren't already there, and the firewall is opened for private networks only.

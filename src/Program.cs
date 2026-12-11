@@ -3,7 +3,7 @@ using System.Linq;
 using System.Threading;
 using System.Windows.Forms;
 
-namespace Riflesso
+namespace Twinly
 {
     static class Program
     {
@@ -11,12 +11,12 @@ namespace Riflesso
         static void Main(string[] args)
         {
             bool autostart = args.Any(a => a.Equals("--autostart", StringComparison.OrdinalIgnoreCase));
-            using (var mutex = new Mutex(true, @"Local\Riflesso.SingleInstance", out bool first))
-            using (var showSignal = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\Riflesso.Show"))
+            using (var mutex = new Mutex(true, @"Local\Twinly.SingleInstance", out bool first))
+            using (var showSignal = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\Twinly.Show"))
             {
                 if (!first)
                 {
-                    // Riflesso is already running: bring its window up (unless this is the Windows autostart) and leave.
+                    // Twinly is already running: bring its window up (unless this is the Windows autostart) and leave.
                     if (!autostart) showSignal.Set();
                     return;
                 }

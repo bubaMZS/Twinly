@@ -4,12 +4,12 @@ using System.IO;
 using System.Text;
 using System.Web.Script.Serialization;
 
-namespace Riflesso
+namespace Twinly
 {
-    /// <summary>The settings the web UI saves (settings.json in %APPDATA%\Riflesso), plus typed accessors.</summary>
+    /// <summary>The settings the web UI saves (settings.json in %APPDATA%\Twinly), plus typed accessors.</summary>
     class Settings
     {
-        public static readonly string Dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Riflesso");
+        public static readonly string Dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Twinly");
         static readonly string FilePath = Path.Combine(Dir, "settings.json");
         static readonly JavaScriptSerializer Json = new JavaScriptSerializer();
 
@@ -51,7 +51,7 @@ namespace Riflesso
             get
             {
                 var n = (Get("name") as string ?? "").Replace("\"", "").Replace("\\", "").Trim();
-                return n.Length == 0 ? "Riflesso-PC" : (n.Length > 40 ? n.Substring(0, 40) : n);
+                return n.Length == 0 ? "Twinly-PC" : (n.Length > 40 ? n.Substring(0, 40) : n);
             }
         }
         public string Res => Get("res") as string ?? "1080p";

@@ -1,7 +1,7 @@
-Riflesso - third-party components
+Twinly - third-party components
 =================================
 
-Riflesso itself is free software under the GNU GPL v3 (see LICENSE.txt).
+Twinly itself is free software under the GNU GPL v3 (see LICENSE.txt).
 It includes or uses the following components, each under its own license.
 
 1. UxPlay 1.72 (AirPlay engine, folder "engine")

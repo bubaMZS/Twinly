@@ -11,11 +11,11 @@ using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 using Microsoft.Win32;
 
-namespace Riflesso
+namespace Twinly
 {
     class MainForm : Form
     {
-        const string Host = "riflesso.app";
+        const string Host = "twinly.app";
         readonly WebView2 web = new WebView2 { Dock = DockStyle.Fill, DefaultBackgroundColor = Color.FromArgb(11, 31, 22) };
         readonly NotifyIcon tray = new NotifyIcon();
         readonly ToolStripMenuItem miOpen = new ToolStripMenuItem(), miToggle = new ToolStripMenuItem(), miQuit = new ToolStripMenuItem();
@@ -30,7 +30,7 @@ namespace Riflesso
         {
             this.autostart = autostart;
             Strings.Lang = settings.Lang;
-            Text = "Riflesso";
+            Text = "Twinly";
             Icon = LoadIcon();
             ClientSize = new Size(1280, 800);
             MinimumSize = new Size(820, 560);
@@ -38,7 +38,7 @@ namespace Riflesso
             BackColor = Color.FromArgb(11, 31, 22);
             Controls.Add(web);
 
-            tray.Icon = Icon; tray.Text = "Riflesso"; tray.Visible = true;
+            tray.Icon = Icon; tray.Text = "Twinly"; tray.Visible = true;
             var menu = new ContextMenuStrip();
             miOpen.Font = new Font(menu.Font, FontStyle.Bold);
             menu.Items.AddRange(new ToolStripItem[] { miOpen, miToggle, new ToolStripSeparator(), miQuit });
@@ -88,14 +88,14 @@ namespace Riflesso
         {
             try
             {
-                var dataDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Riflesso", "WebView2");
+                var dataDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Twinly", "WebView2");
                 var opts = new CoreWebView2EnvironmentOptions("--autoplay-policy=no-user-gesture-required");
                 var env = await CoreWebView2Environment.CreateAsync(null, dataDir, opts);
                 await web.EnsureCoreWebView2Async(env);
             }
             catch (Exception)
             {
-                MessageBox.Show(Strings.T("webview"), "Riflesso", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show(Strings.T("webview"), "Twinly", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 Quit(); return;
             }
             var core = web.CoreWebView2;
@@ -188,8 +188,8 @@ namespace Riflesso
                 using (var k = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run", true))
                 {
                     var want = "\"" + Application.ExecutablePath + "\" --autostart";
-                    if (on) { if ((k.GetValue("Riflesso") as string) != want) k.SetValue("Riflesso", want); }
-                    else if (k.GetValue("Riflesso") != null) k.DeleteValue("Riflesso");
+                    if (on) { if ((k.GetValue("Twinly") as string) != want) k.SetValue("Twinly", want); }
+                    else if (k.GetValue("Twinly") != null) k.DeleteValue("Twinly");
                 }
             }
             catch { }
@@ -202,11 +202,11 @@ namespace Riflesso
             miToggle.Text = Strings.T(rx.Power == "off" ? "start" : "stop");
             miQuit.Text = Strings.T("quit");
             var st = rx.Power == "live" ? "live" : rx.Power;
-            var t = "Riflesso · " + Strings.T(st);
+            var t = "Twinly · " + Strings.T(st);
             tray.Text = t.Length > 63 ? t.Substring(0, 63) : t;
         }
 
-        void Balloon(string text, ToolTipIcon icon) => tray.ShowBalloonTip(3000, "Riflesso", text, icon);
+        void Balloon(string text, ToolTipIcon icon) => tray.ShowBalloonTip(3000, "Twinly", text, icon);
 
         public void ShowApp()
         {

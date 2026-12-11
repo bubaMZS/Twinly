@@ -13,12 +13,12 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace Riflesso
+namespace Twinly
 {
     /// <summary>Work behind the /api/* calls made by the web UI.</summary>
     static class Api
     {
-        public static readonly string PicDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "Riflesso");
+        public static readonly string PicDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "Twinly");
         public static string Gpu = "";
         public static string UpdateVersion = "", UpdateUrl = "";
         // Set at build time by the GitHub workflow (owner/repo).
@@ -93,7 +93,7 @@ namespace Riflesso
             int w = r.Right - r.Left, hh = r.Bottom - r.Top;
             if (w < 10 || hh < 10) return Fail("La finestra dell'iPhone è ridotta a icona");
             Directory.CreateDirectory(PicDir);
-            var file = Path.Combine(PicDir, "Riflesso " + DateTime.Now.ToString("yyyy-MM-dd HH.mm.ss") + ".png");
+            var file = Path.Combine(PicDir, "Twinly " + DateTime.Now.ToString("yyyy-MM-dd HH.mm.ss") + ".png");
             using (var bmp = new Bitmap(w, hh))
             {
                 using (var g = Graphics.FromImage(bmp)) g.CopyFromScreen(pt.X, pt.Y, 0, 0, bmp.Size);
@@ -135,7 +135,7 @@ namespace Riflesso
                 foreach (dynamic rule in pol.Rules)
                 {
                     string name = rule.Name;
-                    if (name != null && name.StartsWith("Riflesso UxPlay") && (bool)rule.Enabled) n++;
+                    if (name != null && name.StartsWith("Twinly UxPlay") && (bool)rule.Enabled) n++;
                 }
                 return n >= 2;
             }
@@ -174,7 +174,7 @@ namespace Riflesso
                 System.Net.ServicePointManager.SecurityProtocol |= System.Net.SecurityProtocolType.Tls12;
                 using (var http = new HttpClient())
                 {
-                    http.DefaultRequestHeaders.UserAgent.ParseAdd("Riflesso");
+                    http.DefaultRequestHeaders.UserAgent.ParseAdd("Twinly");
                     http.Timeout = TimeSpan.FromSeconds(10);
                     var json = await http.GetStringAsync("https://api.github.com/repos/" + Repo + "/releases/latest");
                     var tag = Regex.Match(json, "\"tag_name\"\\s*:\\s*\"v?([^\"]+)\"").Groups[1].Value;

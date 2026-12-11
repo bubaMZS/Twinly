@@ -4,7 +4,7 @@ class App extends Component {
   constructor(p) {
     super(p);
     this.state = { page:'home', navOpen:false, power:'off', holding:false, burst:false, secs:0, rec:false, recSecs:0, recs:[], flash:false, toast:'', toastKey:0, santaTalk:false,
-      res:'1080p', fps:60, rx:{ full:true, audio:true }, dev:{ pin:false, notify:true }, name:'Riflesso-PC', lang:'en', recAuto:false, pinCode:'', srv:{ found:true, supports:{ pin:true, mp4:false }, gpu:'', version:'' }, files:[], diagRes:[],
+      res:'1080p', fps:60, rx:{ full:true, audio:true }, dev:{ pin:false, notify:true }, name:'Twinly-PC', lang:'en', recAuto:false, pinCode:'', srv:{ found:true, supports:{ pin:true, mp4:false }, gpu:'', version:'' }, files:[], diagRes:[],
       theme: p.initTheme ?? 'dark', accent:'arancio', xmas: p.initXmas ?? true, snow:true, anim:true, plx:50,
       sys:{ sound:true, santaVoice:true, boot:false, tray:true }, vol:60, diagStep:-1, mPlay:false, track:0, mVol:45, mPos:0, mDur:0 };
     this.el = {}; this.mx = 0; this.my = 0; this.cx = 0; this.cy = 0; this.t = 0; this.last = 0;
@@ -25,8 +25,8 @@ class App extends Component {
   }
   tr(k, x, y) { return makeT(this.state.lang)(k, x, y); }
   api(path, body) {
-    const o = body === undefined ? {} : { method:'POST', headers:{ 'Content-Type':'application/json', 'X-Riflesso':'1' }, body: JSON.stringify(body) };
-    return fetch('/api/' + path, o).then((r) => r.json()).catch(() => ({ ok:false, error:this.tr('Riflesso non risponde') }));
+    const o = body === undefined ? {} : { method:'POST', headers:{ 'Content-Type':'application/json', 'X-Twinly':'1' }, body: JSON.stringify(body) };
+    return fetch('/api/' + path, o).then((r) => r.json()).catch(() => ({ ok:false, error:this.tr('Twinly non risponde') }));
   }
   persisted() { const s = this.state; return { lang:s.lang, name:s.name, res:s.res, fps:s.fps, rx:s.rx, dev:s.dev, pinCode:s.pinCode, recAuto:s.recAuto, theme:s.theme, accent:s.accent, xmas:s.xmas, snow:s.snow, anim:s.anim, plx:s.plx, sys:s.sys, vol:s.vol, mVol:s.mVol, navOpen:s.navOpen }; }
   componentDidUpdate() {
@@ -205,7 +205,7 @@ class App extends Component {
   shot() {
     if (this.state.power !== 'live') { this.sfx('cancel'); this.say(this.tr('Collega prima l\'iPhone')); return; }
     this.api('screenshot', {}).then((r) => {
-      if (r.ok) { this.sfx('shutter'); this.setState({ flash:true }); this.later(() => this.setState({ flash:false }), 380); this.say(this.tr('Screenshot salvato in Immagini\\Riflesso')); }
+      if (r.ok) { this.sfx('shutter'); this.setState({ flash:true }); this.later(() => this.setState({ flash:false }), 380); this.say(this.tr('Screenshot salvato in Immagini\\Twinly')); }
       else { this.sfx('cancel'); this.say(r.error ? this.tr(r.error) : this.tr('Screenshot non riuscito')); }
     });
   }
@@ -330,7 +330,7 @@ class App extends Component {
       radar: active, isLive: live, notLive: !live,
       phoneGlow: live ? T.ok : A.c, phoneGlowOp: P === 'off' ? 0.35 : 0.85,
       sessTitle: live ? 'iPhone' : active ? this.tr('In attesa…') : this.tr('Nessun dispositivo'),
-      sessSub: live ? this.tr(s.rx.audio ? this.tr('{x} · {y} fps · audio attivo') : this.tr('{x} · {y} fps · audio spento'), s.res, s.fps) : active ? this.tr('{x} è visibile sulla rete', s.name) : (s.srv.found ? this.tr('Avvia il ricevitore per iniziare') : this.tr('UxPlay non trovato: reinstalla Riflesso')),
+      sessSub: live ? this.tr(s.rx.audio ? this.tr('{x} · {y} fps · audio attivo') : this.tr('{x} · {y} fps · audio spento'), s.res, s.fps) : active ? this.tr('{x} è visibile sulla rete', s.name) : (s.srv.found ? this.tr('Avvia il ricevitore per iniziare') : this.tr('UxPlay non trovato: reinstalla Twinly')),
       sessColor: live ? T.ok : T.sub, sessTime: live ? this.fmt(s.secs) : '—',
       quick: [
         { label: s.recAuto ? this.tr('Registrazione ON') : this.tr('Registra'), note: s.recAuto ? 'ON' : 'MP4', icon: s.recAuto ? 'M7 7h10v10H7z' : 'M12 18a6 6 0 1 0 0-12 6 6 0 0 0 0 12z', act: () => this.toggleRec(), bg: s.recAuto ? 'rgba(229,56,59,0.2)' : T.chip, fg: s.recAuto ? '#FF6B6B' : T.text, op: s.srv.supports.mp4 ? 1 : 0.5 },
@@ -415,7 +415,7 @@ class App extends Component {
         <div style="position:relative;flex:none;width:34px;height:34px;border-radius:11px;background:${A.grad};display:flex;align-items:center;justify-content:center;opacity:${navLabelOp};pointer-events:none" class="tr">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke=${A.ink} stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M2 9v6M22 9v6"/></svg>
         </div>
-        <span class="tr" style="font:600 17px Sora,sans-serif;white-space:nowrap;opacity:${navLabelOp};pointer-events:none">Riflesso</span>
+        <span class="tr" style="font:600 17px Sora,sans-serif;white-space:nowrap;opacity:${navLabelOp};pointer-events:none">Twinly</span>
       </div>
       <div style="height:1px;background:${T.line};margin:6px 4px 8px"></div>
       <div style="position:relative;display:flex;flex-direction:column;gap:8px">
@@ -625,7 +625,7 @@ class App extends Component {
             </button>
             <span style="font-size:12px;color:${T.label};text-align:center">${recHint}</span>
             <div style="display:flex;align-items:center;justify-content:space-between;padding-top:14px;border-top:1px solid ${T.line}">
-              <div><div style="font-size:12px;color:${T.label}">${this.tr('Cartella')}</div><div style="font-size:14px;margin-top:3px">${this.tr('Video\\Riflesso')}</div></div>
+              <div><div style="font-size:12px;color:${T.label}">${this.tr('Cartella')}</div><div style="font-size:14px;margin-top:3px">${this.tr('Video\\Twinly')}</div></div>
               <button onClick=${openVideos} class="pop nb" style="height:38px;padding:0 16px;border-radius:999px;border:1px solid ${T.border};background:${T.chip};color:${T.text};font:500 13px Inter,sans-serif;cursor:pointer">${this.tr('Apri cartella')}</button>
             </div>
           </section>
@@ -744,7 +744,7 @@ class App extends Component {
             <div style="display:flex;align-items:center;justify-content:space-between;height:46px;border-bottom:1px solid ${T.line}">
               <label for="lang" style="font-size:14px">${this.tr('Lingua')}</label>
               <select id="lang" value=${this.state.lang} onChange=${(e) => { this.sfx('tap'); this.setState({ lang: e.target.value }); }} style="height:34px;border-radius:12px;border:1px solid ${T.border};background:${T.well};color:${T.text};padding:0 10px;font:500 13px Inter,sans-serif;outline:none;cursor:pointer">
-                ${window.RIFLESSO_LANGS.map(([code, label]) => html`<option value=${code} style="color:#111">${label}</option>`)}
+                ${window.TWINLY_LANGS.map(([code, label]) => html`<option value=${code} style="color:#111">${label}</option>`)}
               </select>
             </div>
             <div style="display:flex;flex-direction:column">

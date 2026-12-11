@@ -1,4 +1,4 @@
-name: Build Riflesso
+name: Build Twinly
 
 on:
   push:
@@ -22,10 +22,10 @@ jobs:
           "VERSION=$v" | Out-File $env:GITHUB_ENV -Append
           (Get-Content src/Api.cs -Raw).Replace('__GITHUB_REPOSITORY__', $env:GITHUB_REPOSITORY) | Set-Content src/Api.cs -Encoding utf8
 
-      - name: Build Riflesso.exe
+      - name: Build Twinly.exe
         shell: pwsh
         run: |
-          dotnet publish src/Riflesso.csproj -c Release -o dist/app -p:Version=$env:VERSION
+          dotnet publish src/Twinly.csproj -c Release -o dist/app -p:Version=$env:VERSION
           if ($LASTEXITCODE) { exit 1 }
           Copy-Item ui dist/app/ui -Recurse
           Get-ChildItem dist/app | Format-Table Name, Length
@@ -59,12 +59,12 @@ jobs:
           if (-not (Get-Command iscc -ErrorAction SilentlyContinue) -and -not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
           $iscc = (Get-Command iscc -ErrorAction SilentlyContinue).Source
           if (-not $iscc) { $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" }
-          & $iscc "/DAppVersion=$env:VERSION" installer\Riflesso.iss
+          & $iscc "/DAppVersion=$env:VERSION" installer\Twinly.iss
           if ($LASTEXITCODE) { exit 1 }
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Riflesso-Setup
+          name: Twinly-Setup
           path: out/*.exe
 
       - name: Publish release
@@ -73,7 +73,7 @@ jobs:
         with:
           files: out/*.exe
           body: |
-            **Download `Riflesso-Setup-${{ env.VERSION }}.exe` below, run it, done.**
+            **Download `Twinly-Setup-${{ env.VERSION }}.exe` below, run it, done.**
 
             Windows may say "Windows protected your PC" because the app isn't digitally signed: click **More info → Run anyway**.
 

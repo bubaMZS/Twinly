@@ -1,6 +1,6 @@
-﻿; Riflesso installer (Inno Setup 6). Built by .github/workflows/build.yml.
+﻿; Twinly installer (Inno Setup 6). Built by .github/workflows/build.yml.
 ; Before installing anything it checks what is already there: WebView2 and Bonjour are installed only if missing,
-; firewall rules are replaced (never duplicated), an older Riflesso is updated in place.
+; firewall rules are replaced (never duplicated), an older Twinly is updated in place.
 
 #ifndef AppVersion
   #define AppVersion "2.0.0"
@@ -9,20 +9,20 @@
 
 [Setup]
 AppId={{6E2B8C1F-6A3D-4C1E-9B7A-52D1F0A7C3E9}
-AppName=Riflesso
+AppName=Twinly
 AppVersion={#AppVersion}
-AppVerName=Riflesso {#AppVersion}
-AppPublisher=Riflesso
-DefaultDirName={autopf}\Riflesso
-DefaultGroupName=Riflesso
+AppVerName=Twinly {#AppVersion}
+AppPublisher=Twinly
+DefaultDirName={autopf}\Twinly
+DefaultGroupName=Twinly
 DisableProgramGroupPage=yes
 PrivilegesRequired=admin
 ArchitecturesAllowed=x64
 ArchitecturesInstallIn64BitMode=x64
 OutputDir=..\out
-OutputBaseFilename=Riflesso-Setup-{#AppVersion}
+OutputBaseFilename=Twinly-Setup-{#AppVersion}
 SetupIconFile=..\src\app.ico
-UninstallDisplayIcon={app}\Riflesso.exe
+UninstallDisplayIcon={app}\Twinly.exe
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
@@ -58,18 +58,18 @@ es.Firewall=Permitiendo AirPlay en el firewall (solo redes privadas)...
 fr.Firewall=Autorisation d'AirPlay dans le pare-feu (réseaux privés uniquement)...
 de.Firewall=AirPlay in der Firewall freigeben (nur private Netzwerke)...
 pt.Firewall=A permitir o AirPlay na firewall (só redes privadas)...
-en.NoBonjour=Apple Bonjour could not be installed automatically. Riflesso needs it so the iPhone can find this PC: install "Bonjour Print Services for Windows" from apple.com, then restart Riflesso.
-it.NoBonjour=Non sono riuscito a installare Apple Bonjour. Serve perché l'iPhone trovi il PC: installa "Bonjour Print Services for Windows" da apple.com e riapri Riflesso.
-es.NoBonjour=No se pudo instalar Apple Bonjour. Riflesso lo necesita para que el iPhone encuentre este PC: instala "Bonjour Print Services for Windows" desde apple.com y vuelve a abrir Riflesso.
-fr.NoBonjour=Apple Bonjour n'a pas pu être installé. Riflesso en a besoin pour que l'iPhone trouve ce PC : installez « Bonjour Print Services for Windows » depuis apple.com puis relancez Riflesso.
-de.NoBonjour=Apple Bonjour konnte nicht installiert werden. Riflesso braucht es, damit das iPhone den PC findet: Installiere „Bonjour Print Services for Windows“ von apple.com und starte Riflesso neu.
-pt.NoBonjour=Não foi possível instalar o Apple Bonjour. O Riflesso precisa dele para o iPhone encontrar o PC: instala o "Bonjour Print Services for Windows" a partir de apple.com e reabre o Riflesso.
-en.Autostart=Start Riflesso with Windows
-it.Autostart=Avvia Riflesso con Windows
-es.Autostart=Iniciar Riflesso con Windows
-fr.Autostart=Lancer Riflesso avec Windows
-de.Autostart=Riflesso mit Windows starten
-pt.Autostart=Iniciar o Riflesso com o Windows
+en.NoBonjour=Apple Bonjour could not be installed automatically. Twinly needs it so the iPhone can find this PC: install "Bonjour Print Services for Windows" from apple.com, then restart Twinly.
+it.NoBonjour=Non sono riuscito a installare Apple Bonjour. Serve perché l'iPhone trovi il PC: installa "Bonjour Print Services for Windows" da apple.com e riapri Twinly.
+es.NoBonjour=No se pudo instalar Apple Bonjour. Twinly lo necesita para que el iPhone encuentre este PC: instala "Bonjour Print Services for Windows" desde apple.com y vuelve a abrir Twinly.
+fr.NoBonjour=Apple Bonjour n'a pas pu être installé. Twinly en a besoin pour que l'iPhone trouve ce PC : installez « Bonjour Print Services for Windows » depuis apple.com puis relancez Twinly.
+de.NoBonjour=Apple Bonjour konnte nicht installiert werden. Twinly braucht es, damit das iPhone den PC findet: Installiere „Bonjour Print Services for Windows“ von apple.com und starte Twinly neu.
+pt.NoBonjour=Não foi possível instalar o Apple Bonjour. O Twinly precisa dele para o iPhone encontrar o PC: instala o "Bonjour Print Services for Windows" a partir de apple.com e reabre o Twinly.
+en.Autostart=Start Twinly with Windows
+it.Autostart=Avvia Twinly con Windows
+es.Autostart=Iniciar Twinly con Windows
+fr.Autostart=Lancer Twinly avec Windows
+de.Autostart=Twinly mit Windows starten
+pt.Autostart=Iniciar o Twinly com o Windows
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
@@ -86,26 +86,26 @@ Source: "..\THIRD-PARTY.txt"; DestDir: "{app}"
 Type: filesandordirs; Name: "{app}\engine"
 
 [Icons]
-Name: "{autoprograms}\Riflesso"; Filename: "{app}\Riflesso.exe"
-Name: "{autodesktop}\Riflesso"; Filename: "{app}\Riflesso.exe"; Tasks: desktopicon
+Name: "{autoprograms}\Twinly"; Filename: "{app}\Twinly.exe"
+Name: "{autodesktop}\Twinly"; Filename: "{app}\Twinly.exe"; Tasks: desktopicon
 
 [Run]
 Filename: "{tmp}\MicrosoftEdgeWebview2Setup.exe"; Parameters: "/silent /install"; StatusMsg: "{cm:WebView}"; Check: NeedsWebView2; Flags: waituntilterminated
-Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""Riflesso UxPlay TCP"""; Flags: runhidden waituntilterminated; StatusMsg: "{cm:Firewall}"
-Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""Riflesso UxPlay UDP"""; Flags: runhidden waituntilterminated
-Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""Riflesso UxPlay TCP"" dir=in action=allow protocol=TCP profile=private,domain program=""{code:UxPlayExe}"""; Flags: runhidden waituntilterminated
-Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""Riflesso UxPlay UDP"" dir=in action=allow protocol=UDP profile=private,domain program=""{code:UxPlayExe}"""; Flags: runhidden waituntilterminated
-Filename: "{app}\Riflesso.exe"; Description: "{cm:LaunchProgram,Riflesso}"; Flags: nowait postinstall skipifsilent runasoriginaluser
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""Twinly UxPlay TCP"""; Flags: runhidden waituntilterminated; StatusMsg: "{cm:Firewall}"
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""Twinly UxPlay UDP"""; Flags: runhidden waituntilterminated
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""Twinly UxPlay TCP"" dir=in action=allow protocol=TCP profile=private,domain program=""{code:UxPlayExe}"""; Flags: runhidden waituntilterminated
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""Twinly UxPlay UDP"" dir=in action=allow protocol=UDP profile=private,domain program=""{code:UxPlayExe}"""; Flags: runhidden waituntilterminated
+Filename: "{app}\Twinly.exe"; Description: "{cm:LaunchProgram,Twinly}"; Flags: nowait postinstall skipifsilent runasoriginaluser
 
 [UninstallRun]
-Filename: "{sys}\taskkill.exe"; Parameters: "/F /IM Riflesso.exe"; Flags: runhidden; RunOnceId: "KillApp"
+Filename: "{sys}\taskkill.exe"; Parameters: "/F /IM Twinly.exe"; Flags: runhidden; RunOnceId: "KillApp"
 Filename: "{sys}\taskkill.exe"; Parameters: "/F /IM uxplay.exe"; Flags: runhidden; RunOnceId: "KillEngine"
-Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""Riflesso UxPlay TCP"""; Flags: runhidden; RunOnceId: "FwTcp"
-Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""Riflesso UxPlay UDP"""; Flags: runhidden; RunOnceId: "FwUdp"
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""Twinly UxPlay TCP"""; Flags: runhidden; RunOnceId: "FwTcp"
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""Twinly UxPlay UDP"""; Flags: runhidden; RunOnceId: "FwUdp"
 
 [Registry]
 ; remove the "start with Windows" entry on uninstall (it is created by the app itself when the user turns it on)
-Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "Riflesso"; Flags: uninsdeletevalue dontcreatekey
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "Twinly"; Flags: uninsdeletevalue dontcreatekey
 
 [Code]
 var

@@ -5,9 +5,9 @@ using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 
-namespace Riflesso
+namespace Twinly
 {
-    /// <summary>Runs and watches uxplay.exe (the AirPlay engine shipped with Riflesso).</summary>
+    /// <summary>Runs and watches uxplay.exe (the AirPlay engine shipped with Twinly).</summary>
     class Receiver
     {
         public string Exe { get; private set; }
@@ -27,7 +27,7 @@ namespace Riflesso
         readonly LinkedList<string> log = new LinkedList<string>();
         readonly object logLock = new object();
 
-        public static readonly string VideoDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyVideos), "Riflesso");
+        public static readonly string VideoDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyVideos), "Twinly");
 
         public Receiver() { Locate(); }
 
@@ -62,7 +62,7 @@ namespace Riflesso
 
         static string FindUxPlay()
         {
-            // 1) the copy shipped with Riflesso
+            // 1) the copy shipped with Twinly
             var engine = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "engine");
             var hit = Search(engine, 6);
             if (hit != null) return hit;
@@ -105,7 +105,7 @@ namespace Riflesso
         {
             if (Running) return null;
             if (Exe == null || !File.Exists(Exe)) Locate();
-            if (Exe == null) return "UxPlay non trovato: reinstalla Riflesso";
+            if (Exe == null) return "UxPlay non trovato: reinstalla Twinly";
             if (Process.GetProcessesByName("uxplay").Length > 0) return "C'è già un altro UxPlay acceso: chiudilo e riprova";
 
             string size = s.Res == "720p" ? "1280x720" : s.Res == "1440p" ? "2560x1440" : "1920x1080";
@@ -117,7 +117,7 @@ namespace Riflesso
             if (recRun)
             {
                 Directory.CreateDirectory(VideoDir);
-                a += " -mp4 \"" + Path.Combine(VideoDir, "Riflesso " + DateTime.Now.ToString("yyyy-MM-dd HH.mm.ss")) + "\"";
+                a += " -mp4 \"" + Path.Combine(VideoDir, "Twinly " + DateTime.Now.ToString("yyyy-MM-dd HH.mm.ss")) + "\"";
             }
             var psi = new ProcessStartInfo(Exe, a)
             {
