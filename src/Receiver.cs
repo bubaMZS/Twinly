@@ -19,7 +19,8 @@ namespace Twinly
         public DateTime LiveSince { get; private set; }
 
         // GPU (D3D11) H.264 decoding: tried once; if UxPlay dies right away with it, Twinly falls back to the default decoder
-        bool hwTried, hwBroken;
+        bool hwTried, hwBroken = File.Exists(NoHwFlag);
+        static readonly string NoHwFlag = Path.Combine(Path.GetDirectoryName(Log.FilePath), "nohw.flag");
         Settings lastSettings;
 
         public string Power { get; private set; } = "off"; // off | starting | listening | live
@@ -239,6 +240,16 @@ namespace Twinly
             if (remotes.Count > 0) sawTcp = true;
             bool connected = remotes.Count > 0 || (!sawTcp && VideoWindowVisible());
             if (connected) { liveHits++; idleHits = 0; Remote = remotes.FirstOrDefault() ?? Remote; } else { idleHits++; liveHits = 0; }
+            // connected, but no picture after 7 s with the GPU decoder: this PC can't decode on the graphics card.
+            // Remember that and restart with the standard decoder; the iPhone just has to connect again.
+            if (Power == "live" && hwTried && !hwBroken && lastSettings != null && (DateTime.Now - LiveSince).TotalSeconds > 7 && !VideoWindowVisible())
+            {
+                hwBroken = true;
+                try { File.WriteAllText(NoHwFlag, "GPU decoding off: no video window after connecting"); } catch { }
+                Log.Write("connected but no video window with the GPU decoder; restarting without it");
+                Restart();
+                return;
+            }
             if (Power == "listening" && liveHits >= 2) { LiveSince = DateTime.Now; SetPower("live"); onLive?.Invoke(); }
             else if (Power == "live" && idleHits >= 4) { SetPower("listening"); Remote = ""; }
         }

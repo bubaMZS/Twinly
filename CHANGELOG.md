@@ -1,5 +1,10 @@
 # What's new in Twinly
 
+## 1.2.5
+
+### 🐞 Fixed
+- On some PCs the iPhone connected but no picture appeared. If Twinly sees a connection without a video window, it now switches by itself to the standard video decoder and remembers it. Reconnect the iPhone once and the picture shows.
+
 ## 1.2.4
 
 ### 🐞 Fixed
