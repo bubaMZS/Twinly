@@ -1,0 +1,45 @@
+Twinly - License Agreement / Contratto di licenza
+=================================================
+
+Copyright (c) 2026 bubaMZS. All rights reserved. / Tutti i diritti riservati.
+
+This agreement applies to Twinly 1.0.0 and later. Test builds published before 22 December 2026
+(numbered 1.2 to 1.5) were under the GNU GPL v3 and stay under that license.
+Questo contratto vale per Twinly dalla 1.0.0 in poi. Le versioni di prova pubblicate prima del
+22 dicembre 2026 (numerate da 1.2 a 1.5) erano sotto GNU GPL v3 e restano sotto quella licenza.
+
+ENGLISH
+
+1. License. You may install and use Twinly free of charge on any number of your own computers,
+   for personal or commercial purposes. Twinly Pro features require a valid license key, bought
+   from the official store, used within the number of activations stated at purchase.
+2. Restrictions. You may not sell, rent or redistribute Twinly or a modified copy of it; remove or
+   bypass the license check or the Pro trial; or decompile or reverse engineer Twinly, except where
+   the law allows it despite this restriction.
+3. Third-party components. Twinly ships separate programs and libraries under their own licenses
+   (among them UxPlay and FFmpeg under the GNU GPL v3, scrcpy under the Apache License 2.0).
+   They are listed in THIRD-PARTY.txt with their full texts in the "licenses" folder. This agreement
+   does not limit the rights those licenses give you on those components.
+4. No warranty. Twinly is provided "as is", without warranty of any kind. Screen mirroring depends
+   on Apple and Google systems that can change at any time. To the extent the law allows, the author
+   is not liable for any damage arising from its use.
+5. Refunds for Twinly Pro follow the conditions of the store where you bought it.
+6. Privacy: see PRIVACY.txt.
+
+ITALIANO
+
+1. Licenza. Puoi installare e usare Twinly gratis su quanti computer tuoi vuoi, per uso personale
+   o commerciale. Le funzioni di Twinly Pro richiedono una chiave di licenza valida, comprata dal
+   negozio ufficiale, usata entro il numero di attivazioni indicato all'acquisto.
+2. Limiti. Non puoi vendere, noleggiare o ridistribuire Twinly o una sua copia modificata; togliere
+   o aggirare il controllo della licenza o della prova Pro; decompilare o analizzare Twinly per
+   ricostruirne il codice, salvo dove la legge lo permette nonostante questo limite.
+3. Componenti di terzi. Twinly contiene programmi e librerie separati con le loro licenze (tra cui
+   UxPlay e FFmpeg con GNU GPL v3, scrcpy con Apache License 2.0), elencati in THIRD-PARTY.txt con i
+   testi completi nella cartella "licenses". Questo contratto non limita i diritti che quelle licenze
+   ti danno su quei componenti.
+4. Nessuna garanzia. Twinly è fornito "così com'è", senza garanzie. Il mirroring dipende da sistemi
+   di Apple e Google che possono cambiare in qualsiasi momento. Nei limiti di legge, l'autore non
+   risponde di danni derivanti dall'uso.
+5. I rimborsi di Twinly Pro seguono le condizioni del negozio dove l'hai comprato.
+6. Privacy: vedi PRIVACY.txt.
